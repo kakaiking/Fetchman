@@ -1,3 +1,5 @@
+ --- START OF FILE Paste July 11, 2026 - 1:31PM ---
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,6 +22,7 @@
       display: flex;
       width: 100%;
       min-height: 100vh;
+      position: relative; /* For mobile sidebar positioning */
     }
 
     /* Sidebar Styles */
@@ -116,6 +119,37 @@
       margin-bottom: 1.5rem;
       color: #cba6f7;
     }
+
+    /* Mobile Header for App Title & Hamburger */
+    .mobile-header {
+      display: none; /* Hidden on desktop */
+      background: #11111b;
+      color: #cdd6f4;
+      padding: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #313244;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .mobile-header .app-title {
+      font-size: 1.1rem;
+      color: #cba6f7;
+      margin-left: 0.5rem;
+    }
+
+    .hamburger {
+      background: none;
+      border: none;
+      color: #cdd6f4;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.2rem;
+      line-height: 1;
+    }
+
 
     .form-grid {
       display: grid;
@@ -274,6 +308,8 @@
       display: flex;
       gap: 0.3rem;
       margin-bottom: 0;
+      overflow-x: auto; /* Allow horizontal scroll for many tabs */
+      -webkit-overflow-scrolling: touch;
     }
 
     .tab {
@@ -286,6 +322,7 @@
       padding: 0.4rem 1rem;
       font-size: 0.85rem;
       transition: all 0.15s;
+      flex-shrink: 0; /* Prevent tabs from shrinking */
     }
 
     .tab.active {
@@ -411,14 +448,132 @@
       color: #cdd6f4;
       line-height: 1.4;
     }
+
+    /* ------------------------------------- */
+    /* Mobile Responsiveness - Media Queries */
+    /* ------------------------------------- */
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: -280px; /* Hide sidebar off-screen initially */
+        height: 100vh;
+        z-index: 1001;
+        transition: left 0.3s ease-in-out;
+        width: 80%; /* Make sidebar take most of the screen */
+        max-width: 280px;
+        box-shadow: 2px 0 5px rgba(0,0,0,0.5);
+      }
+
+      .sidebar.open {
+        left: 0; /* Bring sidebar into view */
+      }
+
+      .mobile-header {
+        display: flex; /* Show mobile header */
+      }
+
+      .app-container {
+        flex-direction: column;
+      }
+
+      .workspace {
+        padding: 1rem;
+        padding-top: 0; /* Adjust for fixed mobile header */
+      }
+
+      h1 {
+        display: none; /* Hide desktop title */
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr; /* Stack labels and inputs */
+        gap: 0.8rem 0;
+      }
+
+      label {
+        text-align: left; /* Align labels left on mobile */
+        margin-top: 0.5rem; /* Add some space above labels */
+      }
+
+      .url-row, .headers-wrapper, .action-row,
+      #auth-bearer, #auth-basic, #auth-apikey, #body-field {
+        grid-column: 1 / -1; /* Make these elements span full width */
+      }
+
+      .url-row {
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+
+      #method {
+        width: 100%; /* Full width for method dropdown */
+        min-width: unset;
+      }
+
+      .header-row {
+        flex-wrap: wrap; /* Allow header key/value/button to wrap */
+      }
+
+      .header-row input {
+        flex: 1 1 45%; /* Allow inputs to take roughly half width */
+        min-width: 120px; /* Minimum width before wrapping */
+      }
+
+      .header-row .icon-btn {
+        flex-shrink: 0;
+        width: 30px; /* Make delete button consistent size */
+        height: 30px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+      }
+
+      .add-header-btn {
+        width: 100%;
+      }
+
+      .action-row {
+        flex-direction: column; /* Stack buttons vertically */
+        gap: 0.8rem;
+      }
+
+      .go-btn, .save-btn {
+        width: 100%;
+        padding: 0.8rem 1rem;
+      }
+
+      .response-section {
+        margin-top: 1.5rem;
+      }
+
+      .response-meta {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .copy-btn {
+        font-size: 0.65rem;
+        padding: 0.1rem 0.4rem;
+      }
+    }
   </style>
 </head>
 <body>
 
 <div class="app-container">
 
+  <!-- Mobile Header (Visible only on small screens) -->
+  <div class="mobile-header" id="mobile-header">
+    <button class="hamburger" id="hamburger-btn">☰</button>
+    <div class="app-title">HTTP Client & RSS Reader</div>
+  </div>
+
   <!-- Sidebar: History & Collections -->
-  <div class="sidebar">
+  <div class="sidebar" id="sidebar">
     <h2>📁 Collections</h2>
     <div class="sidebar-section">
       <ul id="collections-list" class="sidebar-list">
@@ -571,6 +726,24 @@
   let currentTab = 'body';
   let history = JSON.parse(localStorage.getItem('client_history')) || [];
   let collections = JSON.parse(localStorage.getItem('client_collections')) || [];
+
+  // Mobile sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+
+  hamburgerBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+  });
+
+  // Close sidebar if clicking outside (simple overlay would be better for UX)
+  document.addEventListener('click', (event) => {
+    if (sidebar.classList.contains('open') &&
+        !sidebar.contains(event.target) &&
+        !hamburgerBtn.contains(event.target)) {
+      sidebar.classList.remove('open');
+    }
+  });
+
 
   // Initialize Sidebar UI
   updateHistoryUI();
@@ -786,6 +959,11 @@
     document.getElementById('body-type').value = conf.bodyType || 'none';
     document.getElementById('body-content').value = conf.bodyContent || '';
     updateBodyField();
+
+    // Close sidebar after selecting an item on mobile
+    if (window.innerWidth <= 768) {
+      sidebar.classList.remove('open');
+    }
   }
 
   // Storage / UI Sync helpers
