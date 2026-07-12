@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HTTP Client & RSS Reader</title>
   <style>
+    /* Reset & Base styling */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Segoe UI', sans-serif;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       background: #1e1e2e;
       color: #cdd6f4;
       min-height: 100vh;
@@ -20,7 +21,37 @@
       display: flex;
       width: 100%;
       min-height: 100vh;
-      position: relative; /* For mobile sidebar positioning */
+      position: relative;
+    }
+
+    /* Mobile Header (Visible on small screens) */
+    .mobile-header {
+      display: none;
+      background: #11111b;
+      color: #cdd6f4;
+      padding: 1rem 1.2rem;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #313244;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .mobile-header .app-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #cba6f7;
+    }
+
+    .hamburger {
+      background: none;
+      border: none;
+      color: #cdd6f4;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.2rem;
+      line-height: 1;
     }
 
     /* Sidebar Styles */
@@ -35,12 +66,14 @@
     }
 
     .sidebar h2 {
-      font-size: 1rem;
+      font-size: 0.9rem;
       color: #cba6f7;
       margin-bottom: 0.8rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     .sidebar-section {
@@ -60,7 +93,7 @@
       background: #181825;
       border: 1px solid #313244;
       border-radius: 6px;
-      padding: 0.5rem;
+      padding: 0.6rem;
       font-size: 0.8rem;
       cursor: pointer;
       display: flex;
@@ -105,62 +138,61 @@
       padding: 0.2rem;
     }
 
-    /* Main Workspace Panel */
+    /* Sidebar Overlay (Mobile Backdrop) */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(2px);
+      z-index: 1000;
+    }
+
+    /* Workspace Panel */
     .workspace {
       flex: 1;
-      padding: 2rem;
+      padding: 2.5rem;
       overflow-y: auto;
     }
 
     h1 {
-      font-size: 1.4rem;
-      margin-bottom: 1.5rem;
+      font-size: 1.6rem;
+      margin-bottom: 2rem;
       color: #cba6f7;
+      font-weight: 700;
     }
 
-    /* Mobile Header for App Title & Hamburger */
-    .mobile-header {
-      display: none; /* Hidden on desktop */
-      background: #11111b;
-      color: #cdd6f4;
-      padding: 1rem;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #313244;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-    }
-
-    .mobile-header .app-title {
-      font-size: 1.1rem;
-      color: #cba6f7;
-      margin-left: 0.5rem;
-    }
-
-    .hamburger {
-      background: none;
-      border: none;
-      color: #cdd6f4;
-      font-size: 1.5rem;
-      cursor: pointer;
-      padding: 0.2rem;
-      line-height: 1;
-    }
-
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 0.6rem 0.8rem;
-      align-items: center;
+    /* Form Container & Group Structure */
+    .form-container {
       max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
     }
 
-    label {
+    .form-group {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .form-group label {
       font-size: 0.85rem;
       color: #a6adc8;
       text-align: right;
+      padding-top: 0.6rem;
+      font-weight: 500;
+    }
+
+    .form-control-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
     }
 
     input, select, textarea {
@@ -168,61 +200,89 @@
       border: 1px solid #45475a;
       border-radius: 6px;
       color: #cdd6f4;
-      padding: 0.5rem 0.7rem;
+      padding: 0.6rem 0.8rem;
       font-size: 0.9rem;
       width: 100%;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     input:focus, select:focus, textarea:focus {
       border-color: #cba6f7;
+      box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.15);
+    }
+
+    select {
+      cursor: pointer;
     }
 
     select option {
-      background: #313244;
+      background: #1e1e2e;
     }
 
     .url-row {
       display: flex;
       gap: 0.5rem;
-      grid-column: 2;
+      width: 100%;
     }
 
-    .url-row input { flex: 1; }
+    #method {
+      width: auto;
+      min-width: 100px;
+      font-weight: 600;
+      color: #a6e3a1;
+    }
+
+    .url-row input {
+      flex: 1;
+    }
 
     textarea {
       resize: vertical;
       font-family: 'Courier New', monospace;
       font-size: 0.85rem;
-      min-height: 80px;
+      min-height: 100px;
     }
 
-    /* Headers Container */
+    /* Headers Block styling */
     .headers-wrapper {
-      grid-column: 2;
+      width: 100%;
+    }
+
+    #headers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
     }
 
     .header-row {
       display: flex;
       gap: 0.5rem;
-      margin-bottom: 0.4rem;
       align-items: center;
+      width: 100%;
     }
 
-    .header-row input { flex: 1; }
+    .header-row input {
+      flex: 1;
+      min-width: 0;
+    }
 
     .icon-btn {
       background: none;
       border: 1px solid #45475a;
-      border-radius: 5px;
+      border-radius: 6px;
       color: #a6adc8;
       cursor: pointer;
-      padding: 0.3rem 0.6rem;
-      font-size: 1rem;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.9rem;
       line-height: 1;
       transition: all 0.15s;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
     }
 
     .icon-btn:hover { background: #45475a; color: #cdd6f4; }
@@ -230,17 +290,22 @@
 
     .add-header-btn {
       font-size: 0.8rem;
-      padding: 0.3rem 0.8rem;
-      margin-top: 0.2rem;
+      padding: 0.4rem 0.9rem;
+      background: #181825;
+      border-style: dashed;
     }
 
-    #method { width: auto; min-width: 110px; font-weight: 600; }
+    .divider {
+      border: none;
+      border-top: 1px solid #313244;
+      margin: 0.5rem 0;
+    }
 
-    /* Buttons row */
+    /* Actions Layout */
     .action-row {
-      grid-column: 2;
       display: flex;
       gap: 1rem;
+      width: 100%;
     }
 
     .go-btn {
@@ -248,7 +313,7 @@
       color: #1e1e2e;
       border: none;
       border-radius: 6px;
-      padding: 0.6rem 2rem;
+      padding: 0.7rem 2rem;
       font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
@@ -263,7 +328,7 @@
       color: #cdd6f4;
       border: 1px solid #45475a;
       border-radius: 6px;
-      padding: 0.6rem 1.2rem;
+      padding: 0.7rem 1.5rem;
       font-size: 0.9rem;
       cursor: pointer;
       transition: background 0.2s;
@@ -274,21 +339,22 @@
     /* Response block */
     .response-section {
       max-width: 900px;
-      margin-top: 2rem;
+      margin-top: 2.5rem;
     }
 
     .response-meta {
       display: flex;
       align-items: center;
       gap: 1rem;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.8rem;
     }
 
     .status-badge {
       font-weight: 700;
-      font-size: 0.95rem;
-      padding: 0.2rem 0.7rem;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.8rem;
       border-radius: 999px;
+      letter-spacing: 0.05em;
     }
 
     .status-2xx { background: #a6e3a1; color: #1e1e2e; }
@@ -298,15 +364,15 @@
     .status-err { background: #585b70; color: #cdd6f4; }
 
     .time-label {
-      font-size: 0.8rem;
-      color: #6c7086;
+      font-size: 0.85rem;
+      color: #a6adc8;
     }
 
     .tabs {
       display: flex;
       gap: 0.3rem;
       margin-bottom: 0;
-      overflow-x: auto; /* Allow horizontal scroll for many tabs */
+      overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
 
@@ -317,10 +383,10 @@
       border-radius: 6px 6px 0 0;
       color: #a6adc8;
       cursor: pointer;
-      padding: 0.4rem 1rem;
+      padding: 0.5rem 1.2rem;
       font-size: 0.85rem;
       transition: all 0.15s;
-      flex-shrink: 0; /* Prevent tabs from shrinking */
+      flex-shrink: 0;
     }
 
     .tab.active {
@@ -334,9 +400,9 @@
       background: #181825;
       border: 1px solid #45475a;
       border-radius: 0 6px 6px 6px;
-      padding: 1rem;
+      padding: 1.2rem;
       overflow: auto;
-      max-height: 500px;
+      max-height: 550px;
       position: relative;
     }
 
@@ -346,18 +412,19 @@
       white-space: pre-wrap;
       word-break: break-all;
       color: #cdd6f4;
+      line-height: 1.4;
     }
 
     .copy-btn {
       position: absolute;
-      top: 0.5rem;
-      right: 0.5rem;
+      top: 0.6rem;
+      right: 0.6rem;
       background: #313244;
       border: 1px solid #45475a;
       border-radius: 5px;
       color: #a6adc8;
       cursor: pointer;
-      padding: 0.2rem 0.6rem;
+      padding: 0.25rem 0.6rem;
       font-size: 0.75rem;
     }
 
@@ -375,21 +442,13 @@
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
-
     .hidden { display: none !important; }
-
-    .divider {
-      grid-column: 1 / -1;
-      border: none;
-      border-top: 1px solid #313244;
-      margin: 0.4rem 0;
-    }
 
     /* RSS Reader Output Cards */
     .rss-container {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 1.2rem;
     }
 
     .rss-feed-header {
@@ -410,14 +469,14 @@
     .rss-feed-header p {
       font-size: 0.85rem;
       color: #a6adc8;
-      margin-top: 0.3rem;
+      margin-top: 0.4rem;
     }
 
     .rss-card {
       background: #1e1e2e;
       border: 1px solid #313244;
       border-radius: 6px;
-      padding: 0.9rem;
+      padding: 1rem;
       transition: border-color 0.15s;
     }
 
@@ -438,7 +497,7 @@
     .rss-meta {
       font-size: 0.75rem;
       color: #6c7086;
-      margin: 0.3rem 0 0.6rem 0;
+      margin: 0.4rem 0 0.8rem 0;
     }
 
     .rss-desc {
@@ -448,114 +507,113 @@
     }
 
     /* ------------------------------------- */
-    /* Mobile Responsiveness - Media Queries */
+    /* Mobile Responsiveness Settings        */
     /* ------------------------------------- */
-
     @media (max-width: 768px) {
-      .sidebar {
-        position: fixed;
-        top: 0;
-        left: -280px; /* Hide sidebar off-screen initially */
-        height: 100vh;
-        z-index: 1001;
-        transition: left 0.3s ease-in-out;
-        width: 80%; /* Make sidebar take most of the screen */
-        max-width: 280px;
-        box-shadow: 2px 0 5px rgba(0,0,0,0.5);
-      }
-
-      .sidebar.open {
-        left: 0; /* Bring sidebar into view */
-      }
-
-      .mobile-header {
-        display: flex; /* Show mobile header */
-      }
-
       .app-container {
         flex-direction: column;
       }
 
+      .mobile-header {
+        display: flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: -285px;
+        height: 100vh;
+        z-index: 1001;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        width: 280px;
+        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.6);
+      }
+
+      .sidebar.open {
+        left: 0;
+      }
+
+      .sidebar-overlay.open {
+        display: block;
+      }
+
       .workspace {
-        padding: 1rem;
-        padding-top: 0; /* Adjust for fixed mobile header */
+        padding: 1.2rem;
       }
 
       h1 {
-        display: none; /* Hide desktop title */
+        display: none;
       }
 
-      .form-grid {
-        grid-template-columns: 1fr; /* Stack labels and inputs */
-        gap: 0.8rem 0;
+      /* Stack label and inputs vertically */
+      .form-group {
+        grid-template-columns: 1fr;
+        gap: 0.4rem;
       }
 
-      label {
-        text-align: left; /* Align labels left on mobile */
-        margin-top: 0.5rem; /* Add some space above labels */
+      .form-group label {
+        text-align: left;
+        padding-top: 0;
+        margin-bottom: 0.1rem;
+        font-weight: 600;
+        color: #cba6f7;
       }
 
-      .url-row, .headers-wrapper, .action-row,
-      #auth-bearer, #auth-basic, #auth-apikey, #body-field {
-        grid-column: 1 / -1; /* Make these elements span full width */
+      .actions-group {
+        margin-top: 0.5rem;
+      }
+
+      .actions-group .empty-label {
+        display: none;
       }
 
       .url-row {
         flex-direction: column;
-        gap: 0.8rem;
+        gap: 0.5rem;
       }
 
       #method {
-        width: 100%; /* Full width for method dropdown */
+        width: 100%;
         min-width: unset;
       }
 
       .header-row {
-        flex-wrap: wrap; /* Allow header key/value/button to wrap */
+        gap: 0.4rem;
       }
 
       .header-row input {
-        flex: 1 1 45%; /* Allow inputs to take roughly half width */
-        min-width: 120px; /* Minimum width before wrapping */
+        width: 100%;
+        flex: 1;
       }
 
       .header-row .icon-btn {
-        flex-shrink: 0;
-        width: 30px; /* Make delete button consistent size */
-        height: 30px;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.1rem;
-      }
-
-      .add-header-btn {
-        width: 100%;
+        height: 38px;
+        width: 38px;
       }
 
       .action-row {
-        flex-direction: column; /* Stack buttons vertically */
+        flex-direction: column;
         gap: 0.8rem;
       }
 
       .go-btn, .save-btn {
         width: 100%;
-        padding: 0.8rem 1rem;
+        padding: 0.8rem;
+        text-align: center;
+        justify-content: center;
       }
 
       .response-section {
-        margin-top: 1.5rem;
+        margin-top: 2rem;
       }
 
       .response-meta {
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.6rem;
       }
 
-      .copy-btn {
-        font-size: 0.65rem;
-        padding: 0.1rem 0.4rem;
+      .response-box {
+        padding: 1rem;
       }
     }
   </style>
@@ -563,6 +621,9 @@
 <body>
 
 <div class="app-container">
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
   <!-- Mobile Header (Visible only on small screens) -->
   <div class="mobile-header" id="mobile-header">
@@ -591,108 +652,140 @@
   <div class="workspace">
     <h1>🌐 HTTP Client & RSS Reader</h1>
 
-    <div class="form-grid">
+    <div class="form-container">
 
       <!-- Method + URL -->
-      <label for="method">Method</label>
-      <div class="url-row">
-        <select id="method">
-          <option>GET</option>
-          <option>POST</option>
-          <option>PUT</option>
-          <option>PATCH</option>
-          <option>DELETE</option>
-          <option>HEAD</option>
-          <option>OPTIONS</option>
-        </select>
-        <input type="text" id="url" placeholder="https://api.example.com/endpoint" />
+      <div class="form-group">
+        <label for="method">Method & URL</label>
+        <div class="form-control-wrapper">
+          <div class="url-row">
+            <select id="method">
+              <option>GET</option>
+              <option>POST</option>
+              <option>PUT</option>
+              <option>PATCH</option>
+              <option>DELETE</option>
+              <option>HEAD</option>
+              <option>OPTIONS</option>
+            </select>
+            <input type="text" id="url" placeholder="https://api.example.com/endpoint" />
+          </div>
+        </div>
       </div>
 
       <!-- CORS Proxy Dropdown Selection -->
-      <label for="proxy-select">CORS Bypass</label>
-      <select id="proxy-select">
-        <option value="corsproxy">corsproxy.io (Recommended for localhost)</option>
-        <option value="allorigins">allorigins.win (Alternative Backup)</option>
-        <option value="none">None (Direct Call / No Proxy)</option>
-      </select>
+      <div class="form-group">
+        <label for="proxy-select">CORS Bypass</label>
+        <div class="form-control-wrapper">
+          <select id="proxy-select">
+            <option value="corsproxy">corsproxy.io (Recommended for localhost)</option>
+            <option value="allorigins">allorigins.win (Alternative Backup)</option>
+            <option value="none">None (Direct Call / No Proxy)</option>
+          </select>
+        </div>
+      </div>
 
       <hr class="divider">
 
       <!-- Webhook Helper -->
-      <label for="webhook-template">Webhook Helper</label>
-      <select id="webhook-template" onchange="applyWebhookTemplate()">
-        <option value="none">-- Select Template (Autofills Config) --</option>
-        <option value="discord">Discord Webhook JSON</option>
-        <option value="slack">Slack Webhook JSON</option>
-      </select>
+      <div class="form-group">
+        <label for="webhook-template">Webhook Helper</label>
+        <div class="form-control-wrapper">
+          <select id="webhook-template" onchange="applyWebhookTemplate()">
+            <option value="none">-- Select Template (Autofills Config) --</option>
+            <option value="discord">Discord Webhook JSON</option>
+            <option value="slack">Slack Webhook JSON</option>
+          </select>
+        </div>
+      </div>
 
       <hr class="divider">
 
       <!-- Headers -->
-      <label>Headers</label>
-      <div class="headers-wrapper">
-        <div id="headers-list">
-          <div class="header-row">
-            <input type="text" placeholder="Key" class="header-key" />
-            <input type="text" placeholder="Value" class="header-val" />
-            <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
+      <div class="form-group">
+        <label>Headers</label>
+        <div class="form-control-wrapper">
+          <div class="headers-wrapper">
+            <div id="headers-list">
+              <div class="header-row">
+                <input type="text" placeholder="Key" class="header-key" />
+                <input type="text" placeholder="Value" class="header-val" />
+                <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
+              </div>
+            </div>
+            <button class="icon-btn add-header-btn" onclick="addHeader()">+ Add Header</button>
           </div>
         </div>
-        <button class="icon-btn add-header-btn" onclick="addHeader()">+ Add Header</button>
       </div>
 
       <hr class="divider">
 
       <!-- Auth -->
-      <label for="auth-type">Auth</label>
-      <select id="auth-type" onchange="updateAuthFields()">
-        <option value="none">None</option>
-        <option value="bearer">Bearer Token</option>
-        <option value="basic">Basic Auth</option>
-        <option value="apikey">API Key</option>
-      </select>
+      <div class="form-group">
+        <label for="auth-type">Auth</label>
+        <div class="form-control-wrapper">
+          <select id="auth-type" onchange="updateAuthFields()">
+            <option value="none">None</option>
+            <option value="bearer">Bearer Token</option>
+            <option value="basic">Basic Auth</option>
+            <option value="apikey">API Key</option>
+          </select>
+          
+          <div id="auth-fields-container" style="width: 100%;">
+            <div id="auth-bearer" class="hidden" style="margin-top: 0.5rem;">
+              <input type="text" id="bearer-token" placeholder="Token" />
+            </div>
 
-      <div id="auth-bearer" class="hidden" style="grid-column:2">
-        <input type="text" id="bearer-token" placeholder="Token" />
-      </div>
+            <div id="auth-basic" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+              <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
+              <input type="password" id="basic-pass" placeholder="Password" />
+            </div>
 
-      <div id="auth-basic" class="hidden" style="grid-column:2; display:none; gap:0.5rem; flex-direction:column">
-        <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
-        <input type="password" id="basic-pass" placeholder="Password" />
-      </div>
-
-      <div id="auth-apikey" class="hidden" style="grid-column:2; display:none; gap:0.5rem; flex-direction:column">
-        <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
-        <input type="text" id="apikey-value" placeholder="Key value" />
+            <div id="auth-apikey" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
+              <input type="text" id="apikey-value" placeholder="Key value" />
+            </div>
+          </div>
+        </div>
       </div>
 
       <hr class="divider">
 
       <!-- Body -->
-      <label for="body-type">Body</label>
-      <select id="body-type" onchange="updateBodyField()">
-        <option value="none">None</option>
-        <option value="json">JSON</option>
-        <option value="form">Form (URL-encoded)</option>
-        <option value="text">Plain Text</option>
-      </select>
-
-      <div id="body-field" class="hidden" style="grid-column:2">
-        <textarea id="body-content" placeholder='{"key": "value"}'></textarea>
+      <div class="form-group">
+        <label for="body-type">Body</label>
+        <div class="form-control-wrapper">
+          <select id="body-type" onchange="updateBodyField()">
+            <option value="none">None</option>
+            <option value="json">JSON</option>
+            <option value="form">Form (URL-encoded)</option>
+            <option value="text">Plain Text</option>
+          </select>
+          <div id="body-field" class="hidden" style="margin-top: 0.5rem; width: 100%;">
+            <textarea id="body-content" placeholder='{"key": "value"}'></textarea>
+          </div>
+        </div>
       </div>
 
       <hr class="divider">
 
       <!-- Timeout -->
-      <label for="timeout">Timeout (s)</label>
-      <input type="number" id="timeout" value="30" min="1" max="300" style="width:100px" />
+      <div class="form-group">
+        <label for="timeout">Timeout (s)</label>
+        <div class="form-control-wrapper">
+          <input type="number" id="timeout" value="30" min="1" max="300" style="width:120px" />
+        </div>
+      </div>
 
       <hr class="divider">
 
       <!-- Action Buttons -->
-      <div class="action-row">
-        <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
-        <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
+      <div class="form-group actions-group">
+        <div class="empty-label"></div>
+        <div class="action-row">
+          <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
+          <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
+        </div>
       </div>
 
     </div>
@@ -715,6 +808,7 @@
         <pre id="response-output"></pre>
       </div>
     </div>
+
   </div>
 
 </div>
@@ -725,25 +819,31 @@
   let history = JSON.parse(localStorage.getItem('client_history')) || [];
   let collections = JSON.parse(localStorage.getItem('client_collections')) || [];
 
-  // Mobile sidebar toggle
+  // Mobile sidebar + Backdrop toggles
   const sidebar = document.getElementById('sidebar');
+  const sidebarOverlay = document.getElementById('sidebar-overlay');
   const hamburgerBtn = document.getElementById('hamburger-btn');
 
-  hamburgerBtn.addEventListener('click', () => {
-    sidebar.classList.toggle('open');
-  });
+  function toggleSidebar() {
+    const isOpen = sidebar.classList.toggle('open');
+    sidebarOverlay.classList.toggle('open', isOpen);
+  }
 
-  // Close sidebar if clicking outside (simple overlay would be better for UX)
+  hamburgerBtn.addEventListener('click', toggleSidebar);
+  sidebarOverlay.addEventListener('click', toggleSidebar);
+
+  // Close sidebar on clicking workspace if it is open
   document.addEventListener('click', (event) => {
     if (sidebar.classList.contains('open') &&
         !sidebar.contains(event.target) &&
-        !hamburgerBtn.contains(event.target)) {
+        !hamburgerBtn.contains(event.target) &&
+        !sidebarOverlay.contains(event.target)) {
       sidebar.classList.remove('open');
+      sidebarOverlay.classList.remove('open');
     }
   });
 
-
-  // Initialize Sidebar UI
+  // Initialize UI
   updateHistoryUI();
   updateCollectionsUI();
 
@@ -858,14 +958,13 @@
     navigator.clipboard.writeText(textToCopy);
   }
 
-  // RSS XML parsing logic
+  // RSS XML parser
   function parseRSSContent(xmlText) {
     try {
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, "text/xml");
-      
       const channel = xmlDoc.querySelector("channel");
-      if (!channel) return ''; // Not a standard RSS format
+      if (!channel) return '';
 
       const mainTitle = channel.querySelector("title")?.textContent || "Parsed RSS Feed";
       const mainLink = channel.querySelector("link")?.textContent || "#";
@@ -902,7 +1001,6 @@
     }
   }
 
-  // Pack Request Fields into an Object
   function getRequestConfig() {
     const headers = [];
     document.querySelectorAll('.header-row').forEach(row => {
@@ -928,14 +1026,12 @@
     };
   }
 
-  // Restore Request Fields from Object
   function setRequestConfig(conf) {
     document.getElementById('method').value = conf.method || 'GET';
     document.getElementById('url').value = conf.url || '';
     document.getElementById('proxy-select').value = conf.proxyType || 'corsproxy';
     document.getElementById('timeout').value = conf.timeout || '30';
 
-    // Headers clear and set
     const list = document.getElementById('headers-list');
     list.innerHTML = '';
     if (conf.headers && conf.headers.length > 0) {
@@ -944,7 +1040,6 @@
       addHeader();
     }
 
-    // Auth set
     document.getElementById('auth-type').value = conf.authType || 'none';
     document.getElementById('bearer-token').value = conf.bearerToken || '';
     document.getElementById('basic-user').value = conf.basicUser || '';
@@ -953,18 +1048,17 @@
     document.getElementById('apikey-value').value = conf.apikeyValue || '';
     updateAuthFields();
 
-    // Body set
     document.getElementById('body-type').value = conf.bodyType || 'none';
     document.getElementById('body-content').value = conf.bodyContent || '';
     updateBodyField();
 
-    // Close sidebar after selecting an item on mobile
+    // Close sidebar on mobile select
     if (window.innerWidth <= 768) {
       sidebar.classList.remove('open');
+      sidebarOverlay.classList.remove('open');
     }
   }
 
-  // Storage / UI Sync helpers
   function saveRequestToHistory(conf) {
     history = history.filter(h => h.url !== conf.url || h.method !== conf.method);
     history.unshift(conf);
@@ -1022,7 +1116,24 @@
     const config = getRequestConfig();
     if (!config.url) { alert('Please enter a URL.'); return; }
 
-    // Route target URL through the chosen CORS Proxy
+    const goBtn = document.getElementById('go-btn');
+    const responseSection = document.getElementById('response-section');
+    const statusBadge = document.getElementById('status-badge');
+    const timeLabel = document.getElementById('time-label');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const tabParsed = document.getElementById('tab-parsed');
+
+    goBtn.disabled = true;
+    responseSection.style.display = 'block';
+    loadingSpinner.classList.remove('hidden');
+    statusBadge.className = 'status-badge status-err';
+    statusBadge.textContent = 'PENDING';
+    timeLabel.textContent = '';
+
+    responseData = { body: '', headers: '', parsedRss: '' };
+    document.getElementById('response-output').textContent = '';
+    document.getElementById('rss-viewer').innerHTML = '';
+
     let url = config.url;
     if (config.proxyType === 'corsproxy') {
       url = `https://corsproxy.io/?${encodeURIComponent(config.url)}`;
@@ -1031,125 +1142,118 @@
     }
 
     const timeoutSec = parseInt(config.timeout) || 30;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutSec * 1000);
 
-    // Assemble Fetch Headers
-    const rawHeaders = {};
-    config.headers.forEach(h => rawHeaders[h.key] = h.value);
+    const headers = {};
+    config.headers.forEach(h => {
+      if (h.key) headers[h.key] = h.value;
+    });
 
     if (config.authType === 'bearer' && config.bearerToken) {
-      rawHeaders['Authorization'] = `Bearer ${config.bearerToken}`;
-    } else if (config.authType === 'basic') {
-      rawHeaders['Authorization'] = 'Basic ' + btoa(`${config.basicUser}:${config.basicPass}`);
+      headers['Authorization'] = `Bearer ${config.bearerToken}`;
+    } else if (config.authType === 'basic' && config.basicUser) {
+      headers['Authorization'] = `Basic ${btoa(config.basicUser + ':' + config.basicPass)}`;
     } else if (config.authType === 'apikey' && config.apikeyName) {
-      rawHeaders[config.apikeyName] = config.apikeyValue;
+      headers[config.apikeyName] = config.apikeyValue;
     }
 
-    // Clean headers for Proxy requests to prevent CORS Preflight (OPTIONS) blocks
-    const finalHeaders = {};
-    if (config.proxyType === 'none') {
-      Object.assign(finalHeaders, rawHeaders);
-    } else {
-      // Browsers disallow custom/User-Agent headers during proxy requests due to preflight constraints.
-      // We pass only simple safe-listed headers like 'Accept'.
-      if (rawHeaders['Accept']) finalHeaders['Accept'] = rawHeaders['Accept'];
-    }
-
-    let body = null;
-    if (config.bodyType !== 'none' && !['GET', 'HEAD', 'OPTIONS'].includes(config.method)) {
+    const hasContentType = Object.keys(headers).some(k => k.toLowerCase() === 'content-type');
+    if (!hasContentType && config.bodyType !== 'none') {
       if (config.bodyType === 'json') {
-        finalHeaders['Content-Type'] = 'application/json';
-        body = config.bodyContent;
+        headers['Content-Type'] = 'application/json';
       } else if (config.bodyType === 'form') {
-        finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
-        body = config.bodyContent;
-      } else {
-        finalHeaders['Content-Type'] = 'text/plain';
-        body = config.bodyContent;
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      } else if (config.bodyType === 'text') {
+        headers['Content-Type'] = 'text/plain';
       }
     }
 
-    // UI Loading States
-    const btn = document.getElementById('go-btn');
-    btn.disabled = true;
-    btn.textContent = 'Sending…';
-    const section = document.getElementById('response-section');
-    section.style.display = 'block';
-    document.getElementById('status-badge').textContent = '';
-    document.getElementById('time-label').textContent = '';
-    document.getElementById('response-output').textContent = '';
-    document.getElementById('rss-viewer').innerHTML = '';
+    const fetchOptions = {
+      method: config.method,
+      headers: headers,
+      signal: controller.signal
+    };
 
-    const start = Date.now();
+    if (config.method !== 'GET' && config.method !== 'HEAD' && config.bodyType !== 'none') {
+      fetchOptions.body = config.bodyContent;
+    }
+
+    const startTime = performance.now();
 
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutSec * 1000);
+      const response = await fetch(url, fetchOptions);
+      clearTimeout(timeoutId);
+      const endTime = performance.now();
+      const duration = Math.round(endTime - startTime);
 
-      const res = await fetch(url, {
-        method: config.method,
-        headers: finalHeaders,
-        body,
-        signal: controller.signal
+      saveRequestToHistory(config);
+
+      let headersText = `Status: ${response.status} ${response.statusText}\n`;
+      response.headers.forEach((value, key) => {
+        headersText += `${key}: ${value}\n`;
       });
+      responseData.headers = headersText;
 
-      clearTimeout(timer);
-      const elapsed = Date.now() - start;
+      const bodyText = await response.text();
+      responseData.body = bodyText;
 
-      // Extract details
-      const resHeaders = {};
-      res.headers.forEach((v, k) => resHeaders[k] = v);
-      responseData.headers = JSON.stringify(resHeaders, null, 2);
+      try {
+        const json = JSON.parse(bodyText);
+        responseData.body = JSON.stringify(json, null, 2);
+      } catch (e) {}
 
-      const text = await res.text();
-      let pretty = text;
-      try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
-      responseData.body = pretty;
-
-      // Automatically attempt parsing if RSS / XML is returned
-      const isXml = (resHeaders['content-type'] && resHeaders['content-type'].includes('xml')) || text.trim().startsWith('<');
+      const contentTypeHeader = response.headers.get('content-type') || '';
+      const isXml = contentTypeHeader.includes('xml') || bodyText.trim().startsWith('<');
       if (isXml) {
-        const parsedHtml = parseRSSContent(text);
-        if (parsedHtml) {
-          responseData.parsedRss = parsedHtml;
-          document.getElementById('tab-parsed').classList.remove('hidden');
-          switchTab('parsed');
-        } else {
-          document.getElementById('tab-parsed').classList.add('hidden');
-          switchTab('body');
+        const parsed = parseRSSContent(bodyText);
+        if (parsed) {
+          responseData.parsedRss = parsed;
         }
+      }
+
+      statusBadge.textContent = `${response.status} ${response.statusText}`;
+      statusBadge.className = 'status-badge';
+      if (response.status >= 200 && response.status < 300) {
+        statusBadge.classList.add('status-2xx');
+      } else if (response.status >= 300 && response.status < 400) {
+        statusBadge.classList.add('status-3xx');
+      } else if (response.status >= 400 && response.status < 500) {
+        statusBadge.classList.add('status-4xx');
       } else {
-        document.getElementById('tab-parsed').classList.add('hidden');
+        statusBadge.classList.add('status-5xx');
+      }
+
+      timeLabel.textContent = `${duration} ms`;
+
+      if (responseData.parsedRss) {
+        tabParsed.classList.remove('hidden');
+        switchTab('parsed');
+      } else {
+        tabParsed.classList.add('hidden');
         switchTab('body');
       }
 
-      // UI Status indicators
-      const badge = document.getElementById('status-badge');
-      badge.textContent = `${res.status} ${res.statusText}`;
-      const s = res.status;
-      badge.className = 'status-badge ' + (
-        s < 300 ? 'status-2xx' :
-        s < 400 ? 'status-3xx' :
-        s < 500 ? 'status-4xx' : 'status-5xx'
-      );
+    } catch (error) {
+      clearTimeout(timeoutId);
+      const endTime = performance.now();
+      const duration = Math.round(endTime - startTime);
 
-      document.getElementById('time-label').textContent = `${elapsed} ms`;
-      saveRequestToHistory(config);
+      statusBadge.textContent = 'ERROR';
+      statusBadge.className = 'status-badge status-err';
+      timeLabel.textContent = `${duration} ms`;
 
-    } catch (err) {
-      const elapsed = Date.now() - start;
-      const badge = document.getElementById('status-badge');
-      badge.textContent = err.name === 'AbortError' ? 'Timeout' : 'Error';
-      badge.className = 'status-badge status-err';
-      document.getElementById('time-label').textContent = `${elapsed} ms`;
-      document.getElementById('tab-parsed').classList.add('hidden');
-      
-      responseData.body = err.message;
-      responseData.headers = '';
+      responseData.body = error.name === 'AbortError'
+        ? `Request timed out after ${timeoutSec} seconds.`
+        : `Failed to fetch: ${error.message}`;
+      responseData.headers = `Error: ${error.message}`;
+
+      tabParsed.classList.add('hidden');
       switchTab('body');
+    } finally {
+      goBtn.disabled = false;
+      loadingSpinner.classList.add('hidden');
     }
-
-    btn.disabled = false;
-    btn.textContent = '▶ Send';
   }
 </script>
 
