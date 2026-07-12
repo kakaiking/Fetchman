@@ -8,6 +8,11 @@
     /* Reset & Base styling */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       background: #1e1e2e;
@@ -20,6 +25,7 @@
     .app-container {
       display: flex;
       width: 100%;
+      max-width: 100%;
       min-height: 100vh;
       position: relative;
     }
@@ -156,6 +162,7 @@
       flex: 1;
       padding: 2.5rem;
       overflow-y: auto;
+      max-width: 100%;
     }
 
     h1 {
@@ -165,22 +172,26 @@
       font-weight: 700;
     }
 
-    /* Form Container & Group Structure */
+    /* Form Container & Group Structure - Flexbox based for complete safety */
     .form-container {
       max-width: 900px;
       display: flex;
       flex-direction: column;
       gap: 1.2rem;
+      width: 100%;
     }
 
     .form-group {
-      display: grid;
-      grid-template-columns: 140px 1fr;
+      display: flex;
+      flex-direction: row;
       align-items: flex-start;
-      gap: 1rem;
+      gap: 1.5rem;
+      width: 100%;
     }
 
     .form-group label {
+      width: 140px;
+      flex-shrink: 0;
       font-size: 0.85rem;
       color: #a6adc8;
       text-align: right;
@@ -189,7 +200,8 @@
     }
 
     .form-control-wrapper {
-      width: 100%;
+      flex: 1;
+      min-width: 0; /* Insulates and prevents dynamic layouts from stretching wrapper */
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -242,9 +254,10 @@
       font-family: 'Courier New', monospace;
       font-size: 0.85rem;
       min-height: 100px;
+      width: 100%;
     }
 
-    /* Headers Block styling */
+    /* Headers Block styling - Multi-column grid guarantees strict alignment */
     .headers-wrapper {
       width: 100%;
     }
@@ -257,15 +270,15 @@
     }
 
     .header-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr 38px;
       gap: 0.5rem;
       align-items: center;
       width: 100%;
     }
 
     .header-row input {
-      flex: 1;
-      min-width: 0;
+      width: 100%;
     }
 
     .icon-btn {
@@ -293,6 +306,8 @@
       padding: 0.4rem 0.9rem;
       background: #181825;
       border-style: dashed;
+      width: auto;
+      display: inline-flex;
     }
 
     .divider {
@@ -340,6 +355,7 @@
     .response-section {
       max-width: 900px;
       margin-top: 2.5rem;
+      width: 100%;
     }
 
     .response-meta {
@@ -512,6 +528,7 @@
     @media (max-width: 768px) {
       .app-container {
         flex-direction: column;
+        max-width: 100%;
       }
 
       .mobile-header {
@@ -539,24 +556,32 @@
 
       .workspace {
         padding: 1.2rem;
+        width: 100%;
+        max-width: 100%;
       }
 
       h1 {
         display: none;
       }
 
-      /* Stack label and inputs vertically */
+      /* Stack label and input-wrapper vertically using Flexbox */
       .form-group {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: stretch;
         gap: 0.4rem;
       }
 
       .form-group label {
+        width: 100%;
         text-align: left;
         padding-top: 0;
         margin-bottom: 0.1rem;
         font-weight: 600;
         color: #cba6f7;
+      }
+
+      .form-control-wrapper {
+        width: 100%;
       }
 
       .actions-group {
@@ -578,12 +603,12 @@
       }
 
       .header-row {
+        grid-template-columns: 1fr 1fr 38px;
         gap: 0.4rem;
       }
 
       .header-row input {
         width: 100%;
-        flex: 1;
       }
 
       .header-row .icon-btn {
@@ -605,6 +630,7 @@
 
       .response-section {
         margin-top: 2rem;
+        width: 100%;
       }
 
       .response-meta {
@@ -614,6 +640,7 @@
 
       .response-box {
         padding: 1rem;
+        width: 100%;
       }
     }
   </style>
@@ -736,13 +763,13 @@
               <input type="text" id="bearer-token" placeholder="Token" />
             </div>
 
-            <div id="auth-basic" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
-              <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
+            <div id="auth-basic" class="hidden" style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+              <input type="text" id="basic-user" placeholder="Username" />
               <input type="password" id="basic-pass" placeholder="Password" />
             </div>
 
-            <div id="auth-apikey" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
-              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
+            <div id="auth-apikey" class="hidden" style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" />
               <input type="text" id="apikey-value" placeholder="Key value" />
             </div>
           </div>
@@ -781,7 +808,6 @@
 
       <!-- Action Buttons -->
       <div class="form-group actions-group">
-        <div class="empty-label"></div>
         <div class="action-row">
           <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
           <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
@@ -873,13 +899,10 @@
     ['auth-bearer', 'auth-basic', 'auth-apikey'].forEach(id => {
       const el = document.getElementById(id);
       el.classList.add('hidden');
-      el.style.display = 'none';
     });
     if (type !== 'none') {
       const el = document.getElementById('auth-' + type);
       el.classList.remove('hidden');
-      el.style.display = type === 'bearer' ? 'block' : 'flex';
-      el.style.flexDirection = 'column';
     }
   }
 
