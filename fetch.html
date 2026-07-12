@@ -172,7 +172,7 @@
       font-weight: 700;
     }
 
-    /* Form Container & Group Structure - Flexbox based for complete safety */
+    /* Form Container & Group Structure */
     .form-container {
       max-width: 900px;
       display: flex;
@@ -199,11 +199,12 @@
       font-weight: 500;
     }
 
+    /* Enforce vertical column layout for control wrapper contents */
     .form-control-wrapper {
       flex: 1;
-      min-width: 0; /* Insulates and prevents dynamic layouts from stretching wrapper */
-      display: flex;
-      flex-direction: column;
+      min-width: 0;
+      display: flex !important;
+      flex-direction: column !important;
       gap: 0.5rem;
     }
 
@@ -257,7 +258,7 @@
       width: 100%;
     }
 
-    /* Headers Block styling - Multi-column grid guarantees strict alignment */
+    /* Headers Block styling - Grid template */
     .headers-wrapper {
       width: 100%;
     }
@@ -580,8 +581,11 @@
         color: #cba6f7;
       }
 
+      /* Force vertical stacking on mobile controls */
       .form-control-wrapper {
-        width: 100%;
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
       }
 
       .actions-group {
@@ -602,18 +606,34 @@
         min-width: unset;
       }
 
+      /* Grid structure mapping dynamic header elements on mobile screens:
+         Line 1: Key (full width)
+         Line 2: Value + Delete Button side-by-side */
       .header-row {
-        grid-template-columns: 1fr 1fr 38px;
+        display: grid;
+        grid-template-columns: 1fr 38px;
         gap: 0.4rem;
-      }
-
-      .header-row input {
         width: 100%;
       }
 
-      .header-row .icon-btn {
-        height: 38px;
+      .header-row .header-key {
+        grid-column: span 2;
+        width: 100%;
+      }
+
+      .header-row .header-val {
+        grid-column: 1;
+        width: 100%;
+      }
+
+      .header-row .icon-btn.danger {
+        grid-column: 2;
         width: 38px;
+        height: 38px;
+      }
+
+      #timeout {
+        width: 100% !important;
       }
 
       .action-row {
@@ -652,9 +672,9 @@
   <!-- Sidebar Overlay -->
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-  <!-- Mobile Header (Visible only on small screens) -->
+  <!-- Mobile Header -->
   <div class="mobile-header" id="mobile-header">
-    <button class="hamburger" id="hamburger-btn">☰</button>
+    <button class="hamburger" id="hamburger-btn"> do</button>
     <div class="app-title">HTTP Client & RSS Reader</div>
   </div>
 
@@ -763,13 +783,13 @@
               <input type="text" id="bearer-token" placeholder="Token" />
             </div>
 
-            <div id="auth-basic" class="hidden" style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
-              <input type="text" id="basic-user" placeholder="Username" />
+            <div id="auth-basic" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+              <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
               <input type="password" id="basic-pass" placeholder="Password" />
             </div>
 
-            <div id="auth-apikey" class="hidden" style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
-              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" />
+            <div id="auth-apikey" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
               <input type="text" id="apikey-value" placeholder="Key value" />
             </div>
           </div>
@@ -808,6 +828,7 @@
 
       <!-- Action Buttons -->
       <div class="form-group actions-group">
+        <div class="empty-label"></div>
         <div class="action-row">
           <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
           <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
@@ -845,7 +866,7 @@
   let history = JSON.parse(localStorage.getItem('client_history')) || [];
   let collections = JSON.parse(localStorage.getItem('client_collections')) || [];
 
-  // Mobile sidebar + Backdrop toggles
+  // Mobile sidebar Backdrop drawer toggles
   const sidebar = document.getElementById('sidebar');
   const sidebarOverlay = document.getElementById('sidebar-overlay');
   const hamburgerBtn = document.getElementById('hamburger-btn');
@@ -858,7 +879,6 @@
   hamburgerBtn.addEventListener('click', toggleSidebar);
   sidebarOverlay.addEventListener('click', toggleSidebar);
 
-  // Close sidebar on clicking workspace if it is open
   document.addEventListener('click', (event) => {
     if (sidebar.classList.contains('open') &&
         !sidebar.contains(event.target) &&
@@ -869,7 +889,6 @@
     }
   });
 
-  // Initialize UI
   updateHistoryUI();
   updateCollectionsUI();
 
@@ -899,10 +918,13 @@
     ['auth-bearer', 'auth-basic', 'auth-apikey'].forEach(id => {
       const el = document.getElementById(id);
       el.classList.add('hidden');
+      el.style.display = 'none';
     });
     if (type !== 'none') {
       const el = document.getElementById('auth-' + type);
       el.classList.remove('hidden');
+      el.style.display = type === 'bearer' ? 'block' : 'flex';
+      el.style.flexDirection = 'column';
     }
   }
 
@@ -981,7 +1003,6 @@
     navigator.clipboard.writeText(textToCopy);
   }
 
-  // RSS XML parser
   function parseRSSContent(xmlText) {
     try {
       const parser = new DOMParser();
@@ -1075,7 +1096,6 @@
     document.getElementById('body-content').value = conf.bodyContent || '';
     updateBodyField();
 
-    // Close sidebar on mobile select
     if (window.innerWidth <= 768) {
       sidebar.classList.remove('open');
       sidebarOverlay.classList.remove('open');
@@ -1134,7 +1154,6 @@
     `).join('') || '<div style="font-size:0.8rem;color:#6c7086;text-align:center">No saved requests</div>';
   }
 
-  // Master Request Runner
   async function sendRequest() {
     const config = getRequestConfig();
     if (!config.url) { alert('Please enter a URL.'); return; }
