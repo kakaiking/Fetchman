@@ -1,1303 +1,1331 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HTTP Client & RSS Reader</title>
-  <style>
-    /* Reset & Base styling */
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-    }
-
-    body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      background: #1e1e2e;
-      color: #cdd6f4;
-      min-height: 100vh;
-      display: flex;
-    }
-
-    /* Layout Structure */
-    .app-container {
-      display: flex;
-      width: 100%;
-      max-width: 100%;
-      min-height: 100vh;
-      position: relative;
-    }
-
-    /* Mobile Header (Visible on small screens) */
-    .mobile-header {
-      display: none;
-      background: #11111b;
-      color: #cdd6f4;
-      padding: 1rem 1.2rem;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #313244;
-      position: sticky;
-      top: 0;
-      z-index: 999;
-    }
-
-    .mobile-header .app-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #cba6f7;
-    }
-
-    .hamburger {
-      background: none;
-      border: none;
-      color: #cdd6f4;
-      font-size: 1.5rem;
-      cursor: pointer;
-      padding: 0.2rem;
-      line-height: 1;
-    }
-
-    /* Sidebar Styles */
-    .sidebar {
-      width: 280px;
-      background: #11111b;
-      border-right: 1px solid #313244;
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      padding: 1.5rem 1rem;
-    }
-
-    .sidebar h2 {
-      font-size: 0.9rem;
-      color: #cba6f7;
-      margin-bottom: 0.8rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .sidebar-section {
-      flex: 1;
-      overflow-y: auto;
-      margin-bottom: 1.5rem;
-    }
-
-    .sidebar-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-
-    .sidebar-item {
-      background: #181825;
-      border: 1px solid #313244;
-      border-radius: 6px;
-      padding: 0.6rem;
-      font-size: 0.8rem;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: all 0.15s;
-    }
-
-    .sidebar-item:hover {
-      border-color: #cba6f7;
-      background: #313244;
-    }
-
-    .sidebar-item .item-details {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      flex-grow: 1;
-    }
-
-    .sidebar-item .item-method {
-      font-weight: bold;
-      font-size: 0.7rem;
-      color: #a6e3a1;
-    }
-
-    .sidebar-item .item-url {
-      color: #bac2de;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sidebar-item .delete-btn {
-      background: none;
-      border: none;
-      color: #f38ba8;
-      cursor: pointer;
-      font-size: 0.9rem;
-      padding: 0.2rem;
-    }
-
-    /* Sidebar Overlay (Mobile Backdrop) */
-    .sidebar-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(0, 0, 0, 0.4);
-      backdrop-filter: blur(2px);
-      z-index: 1000;
-    }
-
-    /* Workspace Panel */
-    .workspace {
-      flex: 1;
-      padding: 2.5rem;
-      overflow-y: auto;
-      max-width: 100%;
-    }
-
-    h1 {
-      font-size: 1.6rem;
-      margin-bottom: 2rem;
-      color: #cba6f7;
-      font-weight: 700;
-    }
-
-    /* Form Container & Group Structure */
-    .form-container {
-      max-width: 900px;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-      width: 100%;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: row;
-      align-items: flex-start;
-      gap: 1.5rem;
-      width: 100%;
-    }
-
-    .form-group label {
-      width: 140px;
-      flex-shrink: 0;
-      font-size: 0.85rem;
-      color: #a6adc8;
-      text-align: right;
-      padding-top: 0.6rem;
-      font-weight: 500;
-    }
-
-    /* Enforce vertical column layout for control wrapper contents */
-    .form-control-wrapper {
-      flex: 1;
-      min-width: 0;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 0.5rem;
-    }
-
-    input, select, textarea {
-      background: #313244;
-      border: 1px solid #45475a;
-      border-radius: 6px;
-      color: #cdd6f4;
-      padding: 0.6rem 0.8rem;
-      font-size: 0.9rem;
-      width: 100%;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: #cba6f7;
-      box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.15);
-    }
-
-    select {
-      cursor: pointer;
-    }
-
-    select option {
-      background: #1e1e2e;
-    }
-
-    .url-row {
-      display: flex;
-      gap: 0.5rem;
-      width: 100%;
-    }
-
-    #method {
-      width: auto;
-      min-width: 100px;
-      font-weight: 600;
-      color: #a6e3a1;
-    }
-
-    .url-row input {
-      flex: 1;
-    }
-
-    textarea {
-      resize: vertical;
-      font-family: 'Courier New', monospace;
-      font-size: 0.85rem;
-      min-height: 100px;
-      width: 100%;
-    }
-
-    /* Headers Block styling - Grid template */
-    .headers-wrapper {
-      width: 100%;
-    }
-
-    #headers-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .header-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 38px;
-      gap: 0.5rem;
-      align-items: center;
-      width: 100%;
-    }
-
-    .header-row input {
-      width: 100%;
-    }
-
-    .icon-btn {
-      background: none;
-      border: 1px solid #45475a;
-      border-radius: 6px;
-      color: #a6adc8;
-      cursor: pointer;
-      padding: 0.4rem 0.7rem;
-      font-size: 0.9rem;
-      line-height: 1;
-      transition: all 0.15s;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 36px;
-    }
-
-    .icon-btn:hover { background: #45475a; color: #cdd6f4; }
-    .icon-btn.danger:hover { background: #f38ba8; color: #1e1e2e; border-color: #f38ba8; }
-
-    .add-header-btn {
-      font-size: 0.8rem;
-      padding: 0.4rem 0.9rem;
-      background: #181825;
-      border-style: dashed;
-      width: auto;
-      display: inline-flex;
-    }
-
-    .divider {
-      border: none;
-      border-top: 1px solid #313244;
-      margin: 0.5rem 0;
-    }
-
-    /* Actions Layout */
-    .action-row {
-      display: flex;
-      gap: 1rem;
-      width: 100%;
-    }
-
-    .go-btn {
-      background: #cba6f7;
-      color: #1e1e2e;
-      border: none;
-      border-radius: 6px;
-      padding: 0.7rem 2rem;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .go-btn:hover { background: #b4befe; }
-    .go-btn:disabled { background: #45475a; color: #6c7086; cursor: not-allowed; }
-
-    .save-btn {
-      background: #313244;
-      color: #cdd6f4;
-      border: 1px solid #45475a;
-      border-radius: 6px;
-      padding: 0.7rem 1.5rem;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .save-btn:hover { background: #45475a; border-color: #cba6f7; }
-
-    /* Response block */
-    .response-section {
-      max-width: 900px;
-      margin-top: 2.5rem;
-      width: 100%;
-    }
-
-    .response-meta {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 0.8rem;
-    }
-
-    .status-badge {
-      font-weight: 700;
-      font-size: 0.85rem;
-      padding: 0.3rem 0.8rem;
-      border-radius: 999px;
-      letter-spacing: 0.05em;
-    }
-
-    .status-2xx { background: #a6e3a1; color: #1e1e2e; }
-    .status-3xx { background: #f9e2af; color: #1e1e2e; }
-    .status-4xx { background: #fab387; color: #1e1e2e; }
-    .status-5xx { background: #f38ba8; color: #1e1e2e; }
-    .status-err { background: #585b70; color: #cdd6f4; }
-
-    .time-label {
-      font-size: 0.85rem;
-      color: #a6adc8;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 0.3rem;
-      margin-bottom: 0;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .tab {
-      background: #313244;
-      border: 1px solid #45475a;
-      border-bottom: none;
-      border-radius: 6px 6px 0 0;
-      color: #a6adc8;
-      cursor: pointer;
-      padding: 0.5rem 1.2rem;
-      font-size: 0.85rem;
-      transition: all 0.15s;
-      flex-shrink: 0;
-    }
-
-    .tab.active {
-      background: #1e1e2e;
-      color: #cba6f7;
-      border-color: #cba6f7;
-      border-bottom-color: #1e1e2e;
-    }
-
-    .response-box {
-      background: #181825;
-      border: 1px solid #45475a;
-      border-radius: 0 6px 6px 6px;
-      padding: 1.2rem;
-      overflow: auto;
-      max-height: 550px;
-      position: relative;
-    }
-
-    .response-box pre {
-      font-family: 'Courier New', monospace;
-      font-size: 0.85rem;
-      white-space: pre-wrap;
-      word-break: break-all;
-      color: #cdd6f4;
-      line-height: 1.4;
-    }
-
-    .copy-btn {
-      position: absolute;
-      top: 0.6rem;
-      right: 0.6rem;
-      background: #313244;
-      border: 1px solid #45475a;
-      border-radius: 5px;
-      color: #a6adc8;
-      cursor: pointer;
-      padding: 0.25rem 0.6rem;
-      font-size: 0.75rem;
-    }
-
-    .copy-btn:hover { background: #45475a; }
-
-    .spinner {
-      display: inline-block;
-      width: 18px; height: 18px;
-      border: 3px solid #45475a;
-      border-top-color: #cba6f7;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      vertical-align: middle;
-      margin-right: 0.5rem;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .hidden { display: none !important; }
-
-    /* RSS Reader Output Cards */
-    .rss-container {
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-    }
-
-    .rss-feed-header {
-      border-bottom: 2px solid #313244;
-      padding-bottom: 0.8rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .rss-feed-header h3 a {
-      color: #cba6f7;
-      text-decoration: none;
-    }
-
-    .rss-feed-header h3 a:hover {
-      text-decoration: underline;
-    }
-
-    .rss-feed-header p {
-      font-size: 0.85rem;
-      color: #a6adc8;
-      margin-top: 0.4rem;
-    }
-
-    .rss-card {
-      background: #1e1e2e;
-      border: 1px solid #313244;
-      border-radius: 6px;
-      padding: 1rem;
-      transition: border-color 0.15s;
-    }
-
-    .rss-card:hover {
-      border-color: #b4befe;
-    }
-
-    .rss-card h4 a {
-      color: #b4befe;
-      text-decoration: none;
-      font-size: 0.95rem;
-    }
-
-    .rss-card h4 a:hover {
-      text-decoration: underline;
-    }
-
-    .rss-meta {
-      font-size: 0.75rem;
-      color: #6c7086;
-      margin: 0.4rem 0 0.8rem 0;
-    }
-
-    .rss-desc {
-      font-size: 0.85rem;
-      color: #cdd6f4;
-      line-height: 1.4;
-    }
-
-    /* ------------------------------------- */
-    /* Mobile Responsiveness Settings        */
-    /* ------------------------------------- */
-    @media (max-width: 768px) {
-      .app-container {
-        flex-direction: column;
-        max-width: 100%;
-      }
-
-      .mobile-header {
-        display: flex;
-      }
-
-      .sidebar {
-        position: fixed;
-        top: 0;
-        left: -285px;
-        height: 100vh;
-        z-index: 1001;
-        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        width: 280px;
-        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.6);
-      }
-
-      .sidebar.open {
-        left: 0;
-      }
-
-      .sidebar-overlay.open {
-        display: block;
-      }
-
-      .workspace {
-        padding: 1.2rem;
-        width: 100%;
-        max-width: 100%;
-      }
-
-      h1 {
-        display: none;
-      }
-
-      /* Stack label and input-wrapper vertically using Flexbox */
-      .form-group {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.4rem;
-      }
-
-      .form-group label {
-        width: 100%;
-        text-align: left;
-        padding-top: 0;
-        margin-bottom: 0.1rem;
-        font-weight: 600;
-        color: #cba6f7;
-      }
-
-      /* Force vertical stacking on mobile controls */
-      .form-control-wrapper {
-        width: 100% !important;
-        display: flex !important;
-        flex-direction: column !important;
-      }
-
-      .actions-group {
-        margin-top: 0.5rem;
-      }
-
-      .actions-group .empty-label {
-        display: none;
-      }
-
-      .url-row {
-        flex-direction: column;
-        gap: 0.5rem;
-      }
-
-      #method {
-        width: 100%;
-        min-width: unset;
-      }
-
-      /* Grid structure mapping dynamic header elements on mobile screens:
-         Line 1: Key (full width)
-         Line 2: Value + Delete Button side-by-side */
-      .header-row {
-        display: grid;
-        grid-template-columns: 1fr 38px;
-        gap: 0.4rem;
-        width: 100%;
-      }
-
-      .header-row .header-key {
-        grid-column: span 2;
-        width: 100%;
-      }
-
-      .header-row .header-val {
-        grid-column: 1;
-        width: 100%;
-      }
-
-      .header-row .icon-btn.danger {
-        grid-column: 2;
-        width: 38px;
-        height: 38px;
-      }
-
-      #timeout {
-        width: 100% !important;
-      }
-
-      .action-row {
-        flex-direction: column;
-        gap: 0.8rem;
-      }
-
-      .go-btn, .save-btn {
-        width: 100%;
-        padding: 0.8rem;
-        text-align: center;
-        justify-content: center;
-      }
-
-      .response-section {
-        margin-top: 2rem;
-        width: 100%;
-      }
-
-      .response-meta {
-        flex-wrap: wrap;
-        gap: 0.6rem;
-      }
-
-      .response-box {
-        padding: 1rem;
-        width: 100%;
-      }
-    }
-  </style>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>HTTP Client & RSS Reader</title>
+ <style>
+ /* Reset & Base styling */
+ * { box-sizing: border-box; margin: 0; padding: 0; }
+
+ html, body {
+ max-width: 100%;
+ overflow-x: hidden;
+ }
+
+ body {
+ font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+ background: #1e1e2e;
+ color: #cdd6f4;
+ min-height: 100vh;
+ display: flex;
+ }
+
+ /* Layout Structure */
+ .app-container {
+ display: flex;
+ width: 100%;
+ max-width: 100%;
+ min-height: 100vh;
+ position: relative;
+ }
+
+ /* Mobile Header (Visible on small screens) */
+ .mobile-header {
+ display: none;
+ background: #11111b;
+ color: #cdd6f4;
+ padding: 1rem 1.2rem;
+ align-items: center;
+ justify-content: space-between;
+ border-bottom: 1px solid #313244;
+ position: sticky;
+ top: 0;
+ z-index: 999;
+ }
+
+ .mobile-header .app-title {
+ font-size: 1.1rem;
+ font-weight: 600;
+ color: #cba6f7;
+ }
+
+ .hamburger {
+ background: none;
+ border: none;
+ color: #cdd6f4;
+ font-size: 1.5rem;
+ cursor: pointer;
+ padding: 0.2rem;
+ line-height: 1;
+ }
+
+ /* Sidebar Styles */
+ .sidebar {
+ width: 280px;
+ background: #11111b;
+ border-right: 1px solid #313244;
+ display: flex;
+ flex-direction: column;
+ flex-shrink: 0;
+ padding: 1.5rem 1rem;
+ }
+
+ .sidebar h2 {
+ font-size: 0.9rem;
+ color: #cba6f7;
+ margin-bottom: 0.8rem;
+ display: flex;
+ align-items: center;
+ gap: 0.5rem;
+ text-transform: uppercase;
+ letter-spacing: 0.05em;
+ }
+
+ .sidebar-section {
+ flex: 1;
+ overflow-y: auto;
+ margin-bottom: 1.5rem;
+ }
+
+ .sidebar-list {
+ list-style: none;
+ display: flex;
+ flex-direction: column;
+ gap: 0.4rem;
+ }
+
+ .sidebar-item {
+ background: #181825;
+ border: 1px solid #313244;
+ border-radius: 6px;
+ padding: 0.6rem;
+ font-size: 0.8rem;
+ cursor: pointer;
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ transition: all 0.15s;
+ }
+
+ .sidebar-item:hover {
+ border-color: #cba6f7;
+ background: #313244;
+ }
+
+ .sidebar-item .item-details {
+ display: flex;
+ flex-direction: column;
+ gap: 0.2rem;
+ overflow: hidden;
+ white-space: nowrap;
+ text-overflow: ellipsis;
+ flex-grow: 1;
+ }
+
+ .sidebar-item .item-method {
+ font-weight: bold;
+ font-size: 0.7rem;
+ color: #a6e3a1;
+ }
+
+ .sidebar-item .item-url {
+ color: #bac2de;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+
+ .sidebar-item .delete-btn {
+ background: none;
+ border: none;
+ color: #f38ba8;
+ cursor: pointer;
+ font-size: 0.9rem;
+ padding: 0.2rem;
+ }
+
+ /* Sidebar Overlay (Mobile Backdrop) */
+ .sidebar-overlay {
+ display: none;
+ position: fixed;
+ top: 0;
+ left: 0;
+ width: 100vw;
+ height: 100vh;
+ background: rgba(0, 0, 0, 0.4);
+ backdrop-filter: blur(2px);
+ z-index: 1000;
+ }
+
+ /* Workspace Panel */
+ .workspace {
+ flex: 1;
+ padding: 2.5rem;
+ overflow-y: auto;
+ max-width: 100%;
+ }
+
+ h1 {
+ font-size: 1.6rem;
+ margin-bottom: 2rem;
+ color: #cba6f7;
+ font-weight: 700;
+ }
+
+ /* Form Container & Group Structure */
+ .form-container {
+ max-width: 900px;
+ display: flex;
+ flex-direction: column;
+ gap: 1.2rem;
+ width: 100%;
+ }
+
+ .form-group {
+ display: flex;
+ flex-direction: row;
+ align-items: flex-start;
+ gap: 1.5rem;
+ width: 100%;
+ }
+
+ .form-group label {
+ width: 140px;
+ flex-shrink: 0;
+ font-size: 0.85rem;
+ color: #a6adc8;
+ text-align: right;
+ padding-top: 0.6rem;
+ font-weight: 500;
+ }
+
+ /* Enforce vertical column layout for control wrapper contents */
+ .form-control-wrapper {
+ flex: 1;
+ min-width: 0;
+ display: flex !important;
+ flex-direction: column !important;
+ gap: 0.5rem;
+ }
+
+ input, select, textarea {
+ background: #313244;
+ border: 1px solid #45475a;
+ border-radius: 6px;
+ color: #cdd6f4;
+ padding: 0.6rem 0.8rem;
+ font-size: 0.9rem;
+ width: 100%;
+ outline: none;
+ transition: border-color 0.2s, box-shadow 0.2s;
+ }
+
+ input:focus, select:focus, textarea:focus {
+ border-color: #cba6f7;
+ box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.15);
+ }
+
+ select {
+ cursor: pointer;
+ }
+
+ select option {
+ background: #1e1e2e;
+ }
+
+ .url-row {
+ display: flex;
+ gap: 0.5rem;
+ width: 100%;
+ }
+
+ #method {
+ width: auto;
+ min-width: 100px;
+ font-weight: 600;
+ color: #a6e3a1;
+ }
+
+ .url-row input {
+ flex: 1;
+ }
+
+ /* Modified Body Input (Auto-growing Textarea) Styling */
+ textarea {
+ resize: none; /* Disables the manual manual drag handle */
+ overflow-y: hidden; /* Completely hides scrollbars */
+ font-family: 'Courier New', monospace;
+ font-size: 0.85rem;
+ min-height: 38px; /* Height of a single row */
+ height: 38px; /* Starting state matches 1 row */
+ width: 100%;
+ line-height: 1.5;
+ box-sizing: border-box;
+ }
+
+ /* Headers Block styling - Grid template */
+ .headers-wrapper {
+ width: 100%;
+ }
+
+ #headers-list {
+ display: flex;
+ flex-direction: column;
+ gap: 0.5rem;
+ margin-bottom: 0.5rem;
+ }
+
+ .header-row {
+ display: grid;
+ grid-template-columns: 1fr 1fr 38px;
+ gap: 0.5rem;
+ align-items: center;
+ width: 100%;
+ }
+
+ .header-row input {
+ width: 100%;
+ }
+
+ .icon-btn {
+ background: none;
+ border: 1px solid #45475a;
+ border-radius: 6px;
+ color: #a6adc8;
+ cursor: pointer;
+ padding: 0.4rem 0.7rem;
+ font-size: 0.9rem;
+ line-height: 1;
+ transition: all 0.15s;
+ flex-shrink: 0;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ height: 36px;
+ }
+
+ .icon-btn:hover { background: #45475a; color: #cdd6f4; }
+ .icon-btn.danger:hover { background: #f38ba8; color: #1e1e2e; border-color: #f38ba8; }
+
+ .add-header-btn {
+ font-size: 0.8rem;
+ padding: 0.4rem 0.9rem;
+ background: #181825;
+ border-style: dashed;
+ width: auto;
+ display: inline-flex;
+ }
+
+ .divider {
+ border: none;
+ border-top: 1px solid #313244;
+ margin: 0.5rem 0;
+ }
+
+ /* Actions Layout */
+ .action-row {
+ display: flex;
+ gap: 1rem;
+ width: 100%;
+ }
+
+ .go-btn {
+ background: #cba6f7;
+ color: #1e1e2e;
+ border: none;
+ border-radius: 6px;
+ padding: 0.7rem 2rem;
+ font-size: 0.95rem;
+ font-weight: 700;
+ cursor: pointer;
+ transition: background 0.2s;
+ }
+
+ .go-btn:hover { background: #b4befe; }
+ .go-btn:disabled { background: #45475a; color: #6c7086; cursor: not-allowed; }
+
+ .save-btn {
+ background: #313244;
+ color: #cdd6f4;
+ border: 1px solid #45475a;
+ border-radius: 6px;
+ padding: 0.7rem 1.5rem;
+ font-size: 0.9rem;
+ cursor: pointer;
+ transition: background 0.2s;
+ }
+
+ .save-btn:hover { background: #45475a; border-color: #cba6f7; }
+
+ /* Response block */
+ .response-section {
+ max-width: 900px;
+ margin-top: 2.5rem;
+ width: 100%;
+ }
+
+ .response-meta {
+ display: flex;
+ align-items: center;
+ gap: 1rem;
+ margin-bottom: 0.8rem;
+ }
+
+ .status-badge {
+ font-weight: 700;
+ font-size: 0.85rem;
+ padding: 0.3rem 0.8rem;
+ border-radius: 999px;
+ letter-spacing: 0.05em;
+ }
+
+ .status-2xx { background: #a6e3a1; color: #1e1e2e; }
+ .status-3xx { background: #f9e2af; color: #1e1e2e; }
+ .status-4xx { background: #fab387; color: #1e1e2e; }
+ .status-5xx { background: #f38ba8; color: #1e1e2e; }
+ .status-err { background: #585b70; color: #cdd6f4; }
+
+ .time-label {
+ font-size: 0.85rem;
+ color: #a6adc8;
+ }
+
+ .tabs {
+ display: flex;
+ gap: 0.3rem;
+ margin-bottom: 0;
+ overflow-x: auto;
+ -webkit-overflow-scrolling: touch;
+ }
+
+ .tab {
+ background: #313244;
+ border: 1px solid #45475a;
+ border-bottom: none;
+ border-radius: 6px 6px 0 0;
+ color: #a6adc8;
+ cursor: pointer;
+ padding: 0.5rem 1.2rem;
+ font-size: 0.85rem;
+ transition: all 0.15s;
+ flex-shrink: 0;
+ }
+
+ .tab.active {
+ background: #1e1e2e;
+ color: #cba6f7;
+ border-color: #cba6f7;
+ border-bottom-color: #1e1e2e;
+ }
+
+ .response-box {
+ background: #181825;
+ border: 1px solid #45475a;
+ border-radius: 0 6px 6px 6px;
+ padding: 1.2rem;
+ overflow: auto;
+ max-height: 550px;
+ position: relative;
+ }
+
+ .response-box pre {
+ font-family: 'Courier New', monospace;
+ font-size: 0.85rem;
+ white-space: pre-wrap;
+ word-break: break-all;
+ color: #cdd6f4;
+ line-height: 1.4;
+ }
+
+ .copy-btn {
+ position: absolute;
+ top: 0.6rem;
+ right: 0.6rem;
+ background: #313244;
+ border: 1px solid #45475a;
+ border-radius: 5px;
+ color: #a6adc8;
+ cursor: pointer;
+ padding: 0.25rem 0.6rem;
+ font-size: 0.75rem;
+ }
+
+ .copy-btn:hover { background: #45475a; }
+
+ .spinner {
+ display: inline-block;
+ width: 18px; height: 18px;
+ border: 3px solid #45475a;
+ border-top-color: #cba6f7;
+ border-radius: 50%;
+ animation: spin 0.7s linear infinite;
+ vertical-align: middle;
+ margin-right: 0.5rem;
+ }
+
+ @keyframes spin { to { transform: rotate(360deg); } }
+ .hidden { display: none !important; }
+
+ /* RSS Reader Output Cards */
+ .rss-container {
+ display: flex;
+ flex-direction: column;
+ gap: 1.2rem;
+ }
+
+ .rss-feed-header {
+ border-bottom: 2px solid #313244;
+ padding-bottom: 0.8rem;
+ margin-bottom: 0.5rem;
+ }
+
+ .rss-feed-header h3 a {
+ color: #cba6f7;
+ text-decoration: none;
+ }
+
+ .rss-feed-header h3 a:hover {
+ text-decoration: underline;
+ }
+
+ .rss-feed-header p {
+ font-size: 0.85rem;
+ color: #a6adc8;
+ margin-top: 0.4rem;
+ }
+
+ .rss-card {
+ background: #1e1e2e;
+ border: 1px solid #313244;
+ border-radius: 6px;
+ padding: 1rem;
+ transition: border-color 0.15s;
+ }
+
+ .rss-card:hover {
+ border-color: #b4befe;
+ }
+
+ .rss-card h4 a {
+ color: #b4befe;
+ text-decoration: none;
+ font-size: 0.95rem;
+ }
+
+ .rss-card h4 a:hover {
+ text-decoration: underline;
+ }
+
+ .rss-meta {
+ font-size: 0.75rem;
+ color: #6c7086;
+ margin: 0.4rem 0 0.8rem 0;
+ }
+
+ .rss-desc {
+ font-size: 0.85rem;
+ color: #cdd6f4;
+ line-height: 1.4;
+ }
+
+ /* ------------------------------------- */
+ /* Mobile Responsiveness Settings */
+ /* ------------------------------------- */
+ @media (max-width: 768px) {
+ .app-container {
+ flex-direction: column;
+ max-width: 100%;
+ }
+
+ .mobile-header {
+ display: flex;
+ }
+
+ .sidebar {
+ position: fixed;
+ top: 0;
+ left: -285px;
+ height: 100vh;
+ z-index: 1001;
+ transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+ width: 280px;
+ box-shadow: 4px 0 15px rgba(0, 0, 0, 0.6);
+ }
+
+ .sidebar.open {
+ left: 0;
+ }
+
+ .sidebar-overlay.open {
+ display: block;
+ }
+
+ .workspace {
+ padding: 1.2rem;
+ width: 100%;
+ max-width: 100%;
+ }
+
+ h1 {
+ display: none;
+ }
+
+ /* Stack label and input-wrapper vertically using Flexbox */
+ .form-group {
+ flex-direction: column;
+ align-items: stretch;
+ gap: 0.4rem;
+ }
+
+ .form-group label {
+ width: 100%;
+ text-align: left;
+ padding-top: 0;
+ margin-bottom: 0.1rem;
+ font-weight: 600;
+ color: #cba6f7;
+ }
+
+ /* Force vertical stacking on mobile controls */
+ .form-control-wrapper {
+ width: 100% !important;
+ display: flex !important;
+ flex-direction: column !important;
+ }
+
+ .actions-group {
+ margin-top: 0.5rem;
+ }
+
+ .actions-group .empty-label {
+ display: none;
+ }
+
+ .url-row {
+ flex-direction: column;
+ gap: 0.5rem;
+ }
+
+ #method {
+ width: 100%;
+ min-width: unset;
+ }
+
+ /* Grid structure mapping dynamic header elements on mobile screens:
+ Line 1: Key (full width)
+ Line 2: Value + Delete Button side-by-side */
+ .header-row {
+ display: grid;
+ grid-template-columns: 1fr 38px;
+ gap: 0.4rem;
+ width: 100%;
+ }
+
+ .header-row .header-key {
+ grid-column: span 2;
+ width: 100%;
+ }
+
+ .header-row .header-val {
+ grid-column: 1;
+ width: 100%;
+ }
+
+ .header-row .icon-btn.danger {
+ grid-column: 2;
+ width: 38px;
+ height: 38px;
+ }
+
+ #timeout {
+ width: 100% !important;
+ }
+
+ .action-row {
+ flex-direction: column;
+ gap: 0.8rem;
+ }
+
+ .go-btn, .save-btn {
+ width: 100%;
+ padding: 0.8rem;
+ text-align: center;
+ justify-content: center;
+ }
+
+ .response-section {
+ margin-top: 2rem;
+ width: 100%;
+ }
+
+ .response-meta {
+ flex-wrap: wrap;
+ gap: 0.6rem;
+ }
+
+ .response-box {
+ padding: 1rem;
+ width: 100%;
+ }
+ }
+ </style>
 </head>
 <body>
 
 <div class="app-container">
 
-  <!-- Sidebar Overlay -->
-  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+ <!-- Sidebar Overlay -->
+ <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-  <!-- Mobile Header -->
-  <div class="mobile-header" id="mobile-header">
-    <button class="hamburger" id="hamburger-btn"> do</button>
-    <div class="app-title">HTTP Client & RSS Reader</div>
-  </div>
+ <!-- Mobile Header -->
+ <div class="mobile-header" id="mobile-header">
+ <button class="hamburger" id="hamburger-btn">☰</button>
+ <div class="app-title">HTTP Client & RSS Reader</div>
+ </div>
 
-  <!-- Sidebar: History & Collections -->
-  <div class="sidebar" id="sidebar">
-    <h2>📁 Collections</h2>
-    <div class="sidebar-section">
-      <ul id="collections-list" class="sidebar-list">
-        <!-- Collection items rendered dynamically -->
-      </ul>
-    </div>
+ <!-- Sidebar: History & Collections -->
+ <div class="sidebar" id="sidebar">
+ <h2>📁 Collections</h2>
+ <div class="sidebar-section">
+ <ul id="collections-list" class="sidebar-list">
+ <!-- Collection items rendered dynamically -->
+ </ul>
+ </div>
 
-    <h2>⏳ History</h2>
-    <div class="sidebar-section">
-      <ul id="history-list" class="sidebar-list">
-        <!-- History items rendered dynamically -->
-      </ul>
-    </div>
-  </div>
+ <h2>⏳ History</h2>
+ <div class="sidebar-section">
+ <ul id="history-list" class="sidebar-list">
+ <!-- History items rendered dynamically -->
+ </ul>
+ </div>
+ </div>
 
-  <!-- Workspace: Request and Response Config -->
-  <div class="workspace">
-    <h1>🌐 HTTP Client & RSS Reader</h1>
+ <!-- Workspace: Request and Response Config -->
+ <div class="workspace">
+ <h1>🌐 HTTP Client & RSS Reader</h1>
 
-    <div class="form-container">
+ <div class="form-container">
 
-      <!-- Method + URL -->
-      <div class="form-group">
-        <label for="method">Method & URL</label>
-        <div class="form-control-wrapper">
-          <div class="url-row">
-            <select id="method">
-              <option>GET</option>
-              <option>POST</option>
-              <option>PUT</option>
-              <option>PATCH</option>
-              <option>DELETE</option>
-              <option>HEAD</option>
-              <option>OPTIONS</option>
-            </select>
-            <input type="text" id="url" placeholder="https://api.example.com/endpoint" />
-          </div>
-        </div>
-      </div>
+ <!-- Method + URL -->
+ <div class="form-group">
+ <label for="method">Method & URL</label>
+ <div class="form-control-wrapper">
+ <div class="url-row">
+ <select id="method">
+ <option>GET</option>
+ <option>POST</option>
+ <option>PUT</option>
+ <option>PATCH</option>
+ <option>DELETE</option>
+ <option>HEAD</option>
+ <option>OPTIONS</option>
+ </select>
+ <input type="text" id="url" placeholder="https://api.example.com/endpoint" />
+ </div>
+ </div>
+ </div>
 
-      <!-- CORS Proxy Dropdown Selection -->
-      <div class="form-group">
-        <label for="proxy-select">CORS Bypass</label>
-        <div class="form-control-wrapper">
-          <select id="proxy-select">
-            <option value="corsproxy">corsproxy.io (Recommended for localhost)</option>
-            <option value="allorigins">allorigins.win (Alternative Backup)</option>
-            <option value="none">None (Direct Call / No Proxy)</option>
-          </select>
-        </div>
-      </div>
+ <!-- CORS Proxy Dropdown Selection -->
+ <div class="form-group">
+ <label for="proxy-select">CORS Bypass</label>
+ <div class="form-control-wrapper">
+ <select id="proxy-select">
+ <option value="corsproxy">corsproxy.io (Recommended for localhost)</option>
+ <option value="allorigins">allorigins.win (Alternative Backup)</option>
+ <option value="none">None (Direct Call / No Proxy)</option>
+ </select>
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Webhook Helper -->
-      <div class="form-group">
-        <label for="webhook-template">Webhook Helper</label>
-        <div class="form-control-wrapper">
-          <select id="webhook-template" onchange="applyWebhookTemplate()">
-            <option value="none">-- Select Template (Autofills Config) --</option>
-            <option value="discord">Discord Webhook JSON</option>
-            <option value="slack">Slack Webhook JSON</option>
-          </select>
-        </div>
-      </div>
+ <!-- Webhook Helper -->
+ <div class="form-group">
+ <label for="webhook-template">Webhook Helper</label>
+ <div class="form-control-wrapper">
+ <select id="webhook-template" onchange="applyWebhookTemplate()">
+ <option value="none">-- Select Template (Autofills Config) --</option>
+ <option value="discord">Discord Webhook JSON</option>
+ <option value="slack">Slack Webhook JSON</option>
+ </select>
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Headers -->
-      <div class="form-group">
-        <label>Headers</label>
-        <div class="form-control-wrapper">
-          <div class="headers-wrapper">
-            <div id="headers-list">
-              <div class="header-row">
-                <input type="text" placeholder="Key" class="header-key" />
-                <input type="text" placeholder="Value" class="header-val" />
-                <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
-              </div>
-            </div>
-            <button class="icon-btn add-header-btn" onclick="addHeader()">+ Add Header</button>
-          </div>
-        </div>
-      </div>
+ <!-- Headers -->
+ <div class="form-group">
+ <label>Headers</label>
+ <div class="form-control-wrapper">
+ <div class="headers-wrapper">
+ <div id="headers-list">
+ <div class="header-row">
+ <input type="text" placeholder="Key" class="header-key" />
+ <input type="text" placeholder="Value" class="header-val" />
+ <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
+ </div>
+ </div>
+ <button class="icon-btn add-header-btn" onclick="addHeader()">+ Add Header</button>
+ </div>
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Auth -->
-      <div class="form-group">
-        <label for="auth-type">Auth</label>
-        <div class="form-control-wrapper">
-          <select id="auth-type" onchange="updateAuthFields()">
-            <option value="none">None</option>
-            <option value="bearer">Bearer Token</option>
-            <option value="basic">Basic Auth</option>
-            <option value="apikey">API Key</option>
-          </select>
-          
-          <div id="auth-fields-container" style="width: 100%;">
-            <div id="auth-bearer" class="hidden" style="margin-top: 0.5rem;">
-              <input type="text" id="bearer-token" placeholder="Token" />
-            </div>
+ <!-- Auth -->
+ <div class="form-group">
+ <label for="auth-type">Auth</label>
+ <div class="form-control-wrapper">
+ <select id="auth-type" onchange="updateAuthFields()">
+ <option value="none">None</option>
+ <option value="bearer">Bearer Token</option>
+ <option value="basic">Basic Auth</option>
+ <option value="apikey">API Key</option>
+ </select>
+ 
+ <div id="auth-fields-container" style="width: 100%;">
+ <div id="auth-bearer" class="hidden" style="margin-top: 0.5rem;">
+ <input type="text" id="bearer-token" placeholder="Token" />
+ </div>
 
-            <div id="auth-basic" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
-              <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
-              <input type="password" id="basic-pass" placeholder="Password" />
-            </div>
+ <div id="auth-basic" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+ <input type="text" id="basic-user" placeholder="Username" style="margin-bottom:0.4rem" />
+ <input type="password" id="basic-pass" placeholder="Password" />
+ </div>
 
-            <div id="auth-apikey" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
-              <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
-              <input type="text" id="apikey-value" placeholder="Key value" />
-            </div>
-          </div>
-        </div>
-      </div>
+ <div id="auth-apikey" class="hidden" style="display:none; gap:0.5rem; flex-direction:column; margin-top: 0.5rem;">
+ <input type="text" id="apikey-name" placeholder="Header name (e.g. X-API-Key)" style="margin-bottom:0.4rem" />
+ <input type="text" id="apikey-value" placeholder="Key value" />
+ </div>
+ </div>
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Body -->
-      <div class="form-group">
-        <label for="body-type">Body</label>
-        <div class="form-control-wrapper">
-          <select id="body-type" onchange="updateBodyField()">
-            <option value="none">None</option>
-            <option value="json">JSON</option>
-            <option value="form">Form (URL-encoded)</option>
-            <option value="text">Plain Text</option>
-          </select>
-          <div id="body-field" class="hidden" style="margin-top: 0.5rem; width: 100%;">
-            <textarea id="body-content" placeholder='{"key": "value"}'></textarea>
-          </div>
-        </div>
-      </div>
+ <!-- Body -->
+ <div class="form-group">
+ <label for="body-type">Body</label>
+ <div class="form-control-wrapper">
+ <select id="body-type" onchange="updateBodyField()">
+ <option value="none">None</option>
+ <option value="json">JSON</option>
+ <option value="form">Form (URL-encoded)</option>
+ <option value="text">Plain Text</option>
+ </select>
+ <div id="body-field" class="hidden" style="margin-top: 0.5rem; width: 100%;">
+ <textarea id="body-content" rows="1" placeholder='{"key": "value"}'></textarea>
+ </div>
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Timeout -->
-      <div class="form-group">
-        <label for="timeout">Timeout (s)</label>
-        <div class="form-control-wrapper">
-          <input type="number" id="timeout" value="30" min="1" max="300" style="width:120px" />
-        </div>
-      </div>
+ <!-- Timeout -->
+ <div class="form-group">
+ <label for="timeout">Timeout (s)</label>
+ <div class="form-control-wrapper">
+ <input type="number" id="timeout" value="30" min="1" max="300" style="width:120px" />
+ </div>
+ </div>
 
-      <hr class="divider">
+ <hr class="divider">
 
-      <!-- Action Buttons -->
-      <div class="form-group actions-group">
-        <div class="empty-label"></div>
-        <div class="action-row">
-          <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
-          <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
-        </div>
-      </div>
+ <!-- Action Buttons -->
+ <div class="form-group actions-group">
+ <div class="empty-label"></div>
+ <div class="action-row">
+ <button class="go-btn" id="go-btn" onclick="sendRequest()">▶ Send</button>
+ <button class="save-btn" onclick="saveToCollection()">⭐ Save to Collection</button>
+ </div>
+ </div>
 
-    </div>
+ </div>
 
-    <!-- Response Area -->
-    <div class="response-section" id="response-section" style="display:none">
-      <div class="response-meta">
-        <span id="status-badge" class="status-badge"></span>
-        <span class="time-label" id="time-label"></span>
-        <span id="loading-spinner" class="hidden"><span class="spinner"></span>Sending…</span>
-      </div>
-      <div class="tabs" id="tabs-container">
-        <button class="tab active" id="tab-parsed" onclick="switchTab('parsed')">Parsed RSS</button>
-        <button class="tab" id="tab-body" onclick="switchTab('body')">Body</button>
-        <button class="tab" id="tab-headers" onclick="switchTab('headers')">Response Headers</button>
-      </div>
-      <div class="response-box">
-        <button class="copy-btn" id="copy-btn" onclick="copyResponse()">Copy</button>
-        <div id="rss-viewer" class="hidden"></div>
-        <pre id="response-output"></pre>
-      </div>
-    </div>
+ <!-- Response Area -->
+ <div class="response-section" id="response-section" style="display:none">
+ <div class="response-meta">
+ <span id="status-badge" class="status-badge"></span>
+ <span class="time-label" id="time-label"></span>
+ <span id="loading-spinner" class="hidden"><span class="spinner"></span>Sending…</span>
+ </div>
+ <div class="tabs" id="tabs-container">
+ <button class="tab active" id="tab-parsed" onclick="switchTab('parsed')">Parsed RSS</button>
+ <button class="tab" id="tab-body" onclick="switchTab('body')">Body</button>
+ <button class="tab" id="tab-headers" onclick="switchTab('headers')">Response Headers</button>
+ </div>
+ <div class="response-box">
+ <button class="copy-btn" id="copy-btn" onclick="copyResponse()">Copy</button>
+ <div id="rss-viewer" class="hidden"></div>
+ <pre id="response-output"></pre>
+ </div>
+ </div>
 
-  </div>
+ </div>
 
 </div>
 
 <script>
-  let responseData = { body: '', headers: '', parsedRss: '' };
-  let currentTab = 'body';
-  let history = JSON.parse(localStorage.getItem('client_history')) || [];
-  let collections = JSON.parse(localStorage.getItem('client_collections')) || [];
+ let responseData = { body: '', headers: '', parsedRss: '' };
+ let currentTab = 'body';
+ let history = JSON.parse(localStorage.getItem('client_history')) || [];
+ let collections = JSON.parse(localStorage.getItem('client_collections')) || [];
 
-  // Mobile sidebar Backdrop drawer toggles
-  const sidebar = document.getElementById('sidebar');
-  const sidebarOverlay = document.getElementById('sidebar-overlay');
-  const hamburgerBtn = document.getElementById('hamburger-btn');
+ // Mobile sidebar Backdrop drawer toggles
+ const sidebar = document.getElementById('sidebar');
+ const sidebarOverlay = document.getElementById('sidebar-overlay');
+ const hamburgerBtn = document.getElementById('hamburger-btn');
 
-  function toggleSidebar() {
-    const isOpen = sidebar.classList.toggle('open');
-    sidebarOverlay.classList.toggle('open', isOpen);
-  }
+ function toggleSidebar() {
+ const isOpen = sidebar.classList.toggle('open');
+ sidebarOverlay.classList.toggle('open', isOpen);
+ }
 
-  hamburgerBtn.addEventListener('click', toggleSidebar);
-  sidebarOverlay.addEventListener('click', toggleSidebar);
+ hamburgerBtn.addEventListener('click', toggleSidebar);
+ sidebarOverlay.addEventListener('click', toggleSidebar);
 
-  document.addEventListener('click', (event) => {
-    if (sidebar.classList.contains('open') &&
-        !sidebar.contains(event.target) &&
-        !hamburgerBtn.contains(event.target) &&
-        !sidebarOverlay.contains(event.target)) {
-      sidebar.classList.remove('open');
-      sidebarOverlay.classList.remove('open');
-    }
-  });
+ document.addEventListener('click', (event) => {
+ if (sidebar.classList.contains('open') &&
+ !sidebar.contains(event.target) &&
+ !hamburgerBtn.contains(event.target) &&
+ !sidebarOverlay.contains(event.target)) {
+ sidebar.classList.remove('open');
+ sidebarOverlay.classList.remove('open');
+ }
+ });
 
-  updateHistoryUI();
-  updateCollectionsUI();
+ updateHistoryUI();
+ updateCollectionsUI();
 
-  function addHeader(key = '', val = '') {
-    const list = document.getElementById('headers-list');
-    const row = document.createElement('div');
-    row.className = 'header-row';
-    row.innerHTML = `
-      <input type="text" placeholder="Key" class="header-key" value="${key}" />
-      <input type="text" placeholder="Value" class="header-val" value="${val}" />
-      <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
-    `;
-    list.appendChild(row);
-  }
+ // Auto-growing Textarea Logic
+ function resizeBodyContent() {
+ const ta = document.getElementById('body-content');
+ if (ta) {
+ ta.style.height = 'auto';
+ // Use scrollHeight to expand container height matching input
+ ta.style.height = ta.scrollHeight + 'px';
+ }
+ }
 
-  function removeHeader(btn) {
-    const rows = document.querySelectorAll('.header-row');
-    if (rows.length === 1) {
-      btn.closest('.header-row').querySelectorAll('input').forEach(i => i.value = '');
-    } else {
-      btn.closest('.header-row').remove();
-    }
-  }
+ function addHeader(key = '', val = '') {
+ const list = document.getElementById('headers-list');
+ const row = document.createElement('div');
+ row.className = 'header-row';
+ row.innerHTML = `
+ <input type="text" placeholder="Key" class="header-key" value="${key}" />
+ <input type="text" placeholder="Value" class="header-val" value="${val}" />
+ <button class="icon-btn danger" onclick="removeHeader(this)">✕</button>
+ `;
+ list.appendChild(row);
+ }
 
-  function updateAuthFields() {
-    const type = document.getElementById('auth-type').value;
-    ['auth-bearer', 'auth-basic', 'auth-apikey'].forEach(id => {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.style.display = 'none';
-    });
-    if (type !== 'none') {
-      const el = document.getElementById('auth-' + type);
-      el.classList.remove('hidden');
-      el.style.display = type === 'bearer' ? 'block' : 'flex';
-      el.style.flexDirection = 'column';
-    }
-  }
+ function removeHeader(btn) {
+ const rows = document.querySelectorAll('.header-row');
+ if (rows.length === 1) {
+ btn.closest('.header-row').querySelectorAll('input').forEach(i => i.value = '');
+ } else {
+ btn.closest('.header-row').remove();
+ }
+ }
 
-  function updateBodyField() {
-    const type = document.getElementById('body-type').value;
-    const field = document.getElementById('body-field');
-    const ta = document.getElementById('body-content');
-    if (type === 'none') {
-      field.classList.add('hidden');
-    } else {
-      field.classList.remove('hidden');
-      ta.placeholder = type === 'json'
-        ? '{\n  "key": "value"\n}'
-        : type === 'form'
-        ? 'key1=value1&key2=value2'
-        : 'Plain text body...';
-    }
-  }
+ function updateAuthFields() {
+ const type = document.getElementById('auth-type').value;
+ ['auth-bearer', 'auth-basic', 'auth-apikey'].forEach(id => {
+ const el = document.getElementById(id);
+ el.classList.add('hidden');
+ el.style.display = 'none';
+ });
+ if (type !== 'none') {
+ const el = document.getElementById('auth-' + type);
+ el.classList.remove('hidden');
+ el.style.display = type === 'bearer' ? 'block' : 'flex';
+ el.style.flexDirection = 'column';
+ }
+ }
 
-  function applyWebhookTemplate() {
-    const type = document.getElementById('webhook-template').value;
-    if (type === 'none') return;
+ function updateBodyField() {
+ const type = document.getElementById('body-type').value;
+ const field = document.getElementById('body-field');
+ const ta = document.getElementById('body-content');
+ if (type === 'none') {
+ field.classList.add('hidden');
+ } else {
+ field.classList.remove('hidden');
+ ta.placeholder = type === 'json'
+ ? '{\n "key": "value"\n}'
+ : type === 'form'
+ ? 'key1=value1&key2=value2'
+ : 'Plain text body...';
+ 
+ // Recalculate height on toggle
+ setTimeout(resizeBodyContent, 0);
+ }
+ }
 
-    document.getElementById('method').value = 'POST';
-    document.getElementById('body-type').value = 'json';
-    updateBodyField();
+ function applyWebhookTemplate() {
+ const type = document.getElementById('webhook-template').value;
+ if (type === 'none') return;
 
-    if (type === 'discord') {
-      document.getElementById('body-content').value = JSON.stringify({
-        username: "HTTP Client Bot",
-        content: "🚀 Hello from your custom HTTP Webhook Dispatcher!",
-        embeds: [{
-          title: "Custom Event Triggered",
-          description: "This sample notification packet was successfully compiled.",
-          color: 13346551
-        }]
-      }, null, 2);
-    } else if (type === 'slack') {
-      document.getElementById('body-content').value = JSON.stringify({
-        text: "🚀 Hello from your custom HTTP Webhook Dispatcher!"
-      }, null, 2);
-    }
-  }
+ document.getElementById('method').value = 'POST';
+ document.getElementById('body-type').value = 'json';
+ updateBodyField();
 
-  function switchTab(tab) {
-    currentTab = tab;
-    const outputElement = document.getElementById('response-output');
-    const rssElement = document.getElementById('rss-viewer');
-    const copyBtn = document.getElementById('copy-btn');
+ if (type === 'discord') {
+ document.getElementById('body-content').value = JSON.stringify({
+ username: "HTTP Client Bot",
+ content: "🚀 Hello from your custom HTTP Webhook Dispatcher!",
+ embeds: [{
+ title: "Custom Event Triggered",
+ description: "This sample notification packet was successfully compiled.",
+ color: 13346551
+ }]
+ }, null, 2);
+ } else if (type === 'slack') {
+ document.getElementById('body-content').value = JSON.stringify({
+ text: "🚀 Hello from your custom HTTP Webhook Dispatcher!"
+ }, null, 2);
+ }
+ 
+ // Adjust height immediately when autofilling content template
+ setTimeout(resizeBodyContent, 0);
+ }
 
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+ function switchTab(tab) {
+ currentTab = tab;
+ const outputElement = document.getElementById('response-output');
+ const rssElement = document.getElementById('rss-viewer');
+ const copyBtn = document.getElementById('copy-btn');
 
-    if (tab === 'parsed') {
-      document.getElementById('tab-parsed').classList.add('active');
-      outputElement.classList.add('hidden');
-      rssElement.classList.remove('hidden');
-      rssElement.innerHTML = responseData.parsedRss;
-      copyBtn.classList.add('hidden');
-    } else if (tab === 'body') {
-      document.getElementById('tab-body').classList.add('active');
-      outputElement.classList.remove('hidden');
-      rssElement.classList.add('hidden');
-      outputElement.textContent = responseData.body;
-      copyBtn.classList.remove('hidden');
-    } else {
-      document.getElementById('tab-headers').classList.add('active');
-      outputElement.classList.remove('hidden');
-      rssElement.classList.add('hidden');
-      outputElement.textContent = responseData.headers;
-      copyBtn.classList.remove('hidden');
-    }
-  }
+ document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
 
-  function copyResponse() {
-    const textToCopy = currentTab === 'body' ? responseData.body : responseData.headers;
-    navigator.clipboard.writeText(textToCopy);
-  }
+ if (tab === 'parsed') {
+ document.getElementById('tab-parsed').classList.add('active');
+ outputElement.classList.add('hidden');
+ rssElement.classList.remove('hidden');
+ rssElement.innerHTML = responseData.parsedRss;
+ copyBtn.classList.add('hidden');
+ } else if (tab === 'body') {
+ document.getElementById('tab-body').classList.add('active');
+ outputElement.classList.remove('hidden');
+ rssElement.classList.add('hidden');
+ outputElement.textContent = responseData.body;
+ copyBtn.classList.remove('hidden');
+ } else {
+ document.getElementById('tab-headers').classList.add('active');
+ outputElement.classList.remove('hidden');
+ rssElement.classList.add('hidden');
+ outputElement.textContent = responseData.headers;
+ copyBtn.classList.remove('hidden');
+ }
+ }
 
-  function parseRSSContent(xmlText) {
-    try {
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlText, "text/xml");
-      const channel = xmlDoc.querySelector("channel");
-      if (!channel) return '';
+ function copyResponse() {
+ const textToCopy = currentTab === 'body' ? responseData.body : responseData.headers;
+ navigator.clipboard.writeText(textToCopy);
+ }
 
-      const mainTitle = channel.querySelector("title")?.textContent || "Parsed RSS Feed";
-      const mainLink = channel.querySelector("link")?.textContent || "#";
-      const mainDesc = channel.querySelector("description")?.textContent || "";
+ function parseRSSContent(xmlText) {
+ try {
+ const parser = new DOMParser();
+ const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+ const channel = xmlDoc.querySelector("channel");
+ if (!channel) return '';
 
-      let html = `
-        <div class="rss-container">
-          <div class="rss-feed-header">
-            <h3><a href="${mainLink}" target="_blank">${mainTitle}</a></h3>
-            <p>${mainDesc}</p>
-          </div>
-      `;
+ const mainTitle = channel.querySelector("title")?.textContent || "Parsed RSS Feed";
+ const mainLink = channel.querySelector("link")?.textContent || "#";
+ const mainDesc = channel.querySelector("description")?.textContent || "";
 
-      const items = xmlDoc.querySelectorAll("item");
-      items.forEach(item => {
-        const title = item.querySelector("title")?.textContent || "Untitled Article";
-        const link = item.querySelector("link")?.textContent || "#";
-        const pubDate = item.querySelector("pubDate")?.textContent || "";
-        const desc = item.querySelector("description")?.textContent || "";
+ let html = `
+ <div class="rss-container">
+ <div class="rss-feed-header">
+ <h3><a href="${mainLink}" target="_blank">${mainTitle}</a></h3>
+ <p>${mainDesc}</p>
+ </div>
+ `;
 
-        html += `
-          <div class="rss-card">
-            <h4><a href="${link}" target="_blank">${title}</a></h4>
-            <div class="rss-meta">${pubDate}</div>
-            <div class="rss-desc">${desc}</div>
-          </div>
-        `;
-      });
+ const items = xmlDoc.querySelectorAll("item");
+ items.forEach(item => {
+ const title = item.querySelector("title")?.textContent || "Untitled Article";
+ const link = item.querySelector("link")?.textContent || "#";
+ const pubDate = item.querySelector("pubDate")?.textContent || "";
+ const desc = item.querySelector("description")?.textContent || "";
 
-      html += `</div>`;
-      return html;
-    } catch (e) {
-      return '';
-    }
-  }
+ html += `
+ <div class="rss-card">
+ <h4><a href="${link}" target="_blank">${title}</a></h4>
+ <div class="rss-meta">${pubDate}</div>
+ <div class="rss-desc">${desc}</div>
+ </div>
+ `;
+ });
 
-  function getRequestConfig() {
-    const headers = [];
-    document.querySelectorAll('.header-row').forEach(row => {
-      const k = row.querySelector('.header-key').value.trim();
-      const v = row.querySelector('.header-val').value.trim();
-      if (k) headers.push({ key: k, value: v });
-    });
+ html += `</div>`;
+ return html;
+ } catch (e) {
+ return '';
+ }
+ }
 
-    return {
-      method: document.getElementById('method').value,
-      url: document.getElementById('url').value.trim(),
-      proxyType: document.getElementById('proxy-select').value,
-      headers: headers,
-      authType: document.getElementById('auth-type').value,
-      bearerToken: document.getElementById('bearer-token').value.trim(),
-      basicUser: document.getElementById('basic-user').value,
-      basicPass: document.getElementById('basic-pass').value,
-      apikeyName: document.getElementById('apikey-name').value.trim(),
-      apikeyValue: document.getElementById('apikey-value').value.trim(),
-      bodyType: document.getElementById('body-type').value,
-      bodyContent: document.getElementById('body-content').value,
-      timeout: document.getElementById('timeout').value
-    };
-  }
+ function getRequestConfig() {
+ const headers = [];
+ document.querySelectorAll('.header-row').forEach(row => {
+ const k = row.querySelector('.header-key').value.trim();
+ const v = row.querySelector('.header-val').value.trim();
+ if (k) headers.push({ key: k, value: v });
+ });
 
-  function setRequestConfig(conf) {
-    document.getElementById('method').value = conf.method || 'GET';
-    document.getElementById('url').value = conf.url || '';
-    document.getElementById('proxy-select').value = conf.proxyType || 'corsproxy';
-    document.getElementById('timeout').value = conf.timeout || '30';
+ return {
+ method: document.getElementById('method').value,
+ url: document.getElementById('url').value.trim(),
+ proxyType: document.getElementById('proxy-select').value,
+ headers: headers,
+ authType: document.getElementById('auth-type').value,
+ bearerToken: document.getElementById('bearer-token').value.trim(),
+ basicUser: document.getElementById('basic-user').value,
+ basicPass: document.getElementById('basic-pass').value,
+ apikeyName: document.getElementById('apikey-name').value.trim(),
+ apikeyValue: document.getElementById('apikey-value').value.trim(),
+ bodyType: document.getElementById('body-type').value,
+ bodyContent: document.getElementById('body-content').value,
+ timeout: document.getElementById('timeout').value
+ };
+ }
 
-    const list = document.getElementById('headers-list');
-    list.innerHTML = '';
-    if (conf.headers && conf.headers.length > 0) {
-      conf.headers.forEach(h => addHeader(h.key, h.value));
-    } else {
-      addHeader();
-    }
+ function setRequestConfig(conf) {
+ document.getElementById('method').value = conf.method || 'GET';
+ document.getElementById('url').value = conf.url || '';
+ document.getElementById('proxy-select').value = conf.proxyType || 'corsproxy';
+ document.getElementById('timeout').value = conf.timeout || '30';
 
-    document.getElementById('auth-type').value = conf.authType || 'none';
-    document.getElementById('bearer-token').value = conf.bearerToken || '';
-    document.getElementById('basic-user').value = conf.basicUser || '';
-    document.getElementById('basic-pass').value = conf.basicPass || '';
-    document.getElementById('apikey-name').value = conf.apikeyName || '';
-    document.getElementById('apikey-value').value = conf.apikeyValue || '';
-    updateAuthFields();
+ const list = document.getElementById('headers-list');
+ list.innerHTML = '';
+ if (conf.headers && conf.headers.length > 0) {
+ conf.headers.forEach(h => addHeader(h.key, h.value));
+ } else {
+ addHeader();
+ }
 
-    document.getElementById('body-type').value = conf.bodyType || 'none';
-    document.getElementById('body-content').value = conf.bodyContent || '';
-    updateBodyField();
+ document.getElementById('auth-type').value = conf.authType || 'none';
+ document.getElementById('bearer-token').value = conf.bearerToken || '';
+ document.getElementById('basic-user').value = conf.basicUser || '';
+ document.getElementById('basic-pass').value = conf.basicPass || '';
+ document.getElementById('apikey-name').value = conf.apikeyName || '';
+ document.getElementById('apikey-value').value = conf.apikeyValue || '';
+ updateAuthFields();
 
-    if (window.innerWidth <= 768) {
-      sidebar.classList.remove('open');
-      sidebarOverlay.classList.remove('open');
-    }
-  }
+ document.getElementById('body-type').value = conf.bodyType || 'none';
+ document.getElementById('body-content').value = conf.bodyContent || '';
+ updateBodyField();
 
-  function saveRequestToHistory(conf) {
-    history = history.filter(h => h.url !== conf.url || h.method !== conf.method);
-    history.unshift(conf);
-    if (history.length > 15) history.pop();
-    localStorage.setItem('client_history', JSON.stringify(history));
-    updateHistoryUI();
-  }
+ if (window.innerWidth <= 768) {
+ sidebar.classList.remove('open');
+ sidebarOverlay.classList.remove('open');
+ }
+ }
 
-  function saveToCollection() {
-    const conf = getRequestConfig();
-    if (!conf.url) { alert('Enter a URL first'); return; }
-    const name = prompt("Name your collection folder/request:", conf.url);
-    if (!name) return;
+ function saveRequestToHistory(conf) {
+ history = history.filter(h => h.url !== conf.url || h.method !== conf.method);
+ history.unshift(conf);
+ if (history.length > 15) history.pop();
+ localStorage.setItem('client_history', JSON.stringify(history));
+ updateHistoryUI();
+ }
 
-    conf.name = name;
-    collections.push(conf);
-    localStorage.setItem('client_collections', JSON.stringify(collections));
-    updateCollectionsUI();
-  }
+ function updateHistoryUI() {
+ const list = document.getElementById('history-list');
+ if (!list) return;
+ list.innerHTML = '';
+ history.forEach((h, index) => {
+ const li = document.createElement('li');
+ li.className = 'sidebar-item';
+ li.onclick = () => setRequestConfig(h);
+ li.innerHTML = `
+ <div class="item-details">
+ <span class="item-method">${h.method}</span>
+ <span class="item-url" title="${h.url}">${h.url || '(No URL)'}</span>
+ </div>
+ <button class="delete-btn" onclick="deleteHistory(event, ${index})">✕</button>
+ `;
+ list.appendChild(li);
+ });
+ }
 
-  function deleteCollection(index, event) {
-    event.stopPropagation();
-    collections.splice(index, 1);
-    localStorage.setItem('client_collections', JSON.stringify(collections));
-    updateCollectionsUI();
-  }
+ function deleteHistory(event, index) {
+ event.stopPropagation();
+ history.splice(index, 1);
+ localStorage.setItem('client_history', JSON.stringify(history));
+ updateHistoryUI();
+ }
 
-  function updateHistoryUI() {
-    const container = document.getElementById('history-list');
-    container.innerHTML = history.map((item, idx) => `
-      <li class="sidebar-item" onclick="setRequestConfig(history[${idx}])">
-        <div class="item-details">
-          <span class="item-method">${item.method}</span>
-          <span class="item-url">${item.url}</span>
-        </div>
-      </li>
-    `).join('') || '<div style="font-size:0.8rem;color:#6c7086;text-align:center">No history yet</div>';
-  }
+ function saveToCollection() {
+ const conf = getRequestConfig();
+ if (!conf.url) {
+ alert('Please enter a URL first.');
+ return;
+ }
+ collections = collections.filter(c => c.url !== conf.url || c.method !== conf.method);
+ collections.unshift(conf);
+ localStorage.setItem('client_collections', JSON.stringify(collections));
+ updateCollectionsUI();
+ }
 
-  function updateCollectionsUI() {
-    const container = document.getElementById('collections-list');
-    container.innerHTML = collections.map((item, idx) => `
-      <li class="sidebar-item" onclick="setRequestConfig(collections[${idx}])">
-        <div class="item-details">
-          <span class="item-method" style="color:#cba6f7">${item.name}</span>
-          <span class="item-url">${item.url}</span>
-        </div>
-        <button class="delete-btn" onclick="deleteCollection(${idx}, event)">✕</button>
-      </li>
-    `).join('') || '<div style="font-size:0.8rem;color:#6c7086;text-align:center">No saved requests</div>';
-  }
+ function updateCollectionsUI() {
+ const list = document.getElementById('collections-list');
+ if (!list) return;
+ list.innerHTML = '';
+ collections.forEach((c, index) => {
+ const li = document.createElement('li');
+ li.className = 'sidebar-item';
+ li.onclick = () => setRequestConfig(c);
+ li.innerHTML = `
+ <div class="item-details">
+ <span class="item-method" style="color: #cba6f7;">${c.method}</span>
+ <span class="item-url" title="${c.url}">${c.url || '(No URL)'}</span>
+ </div>
+ <button class="delete-btn" onclick="deleteCollection(event, ${index})">✕</button>
+ `;
+ list.appendChild(li);
+ });
+ }
 
-  async function sendRequest() {
-    const config = getRequestConfig();
-    if (!config.url) { alert('Please enter a URL.'); return; }
+ function deleteCollection(event, index) {
+ event.stopPropagation();
+ collections.splice(index, 1);
+ localStorage.setItem('client_collections', JSON.stringify(collections));
+ updateCollectionsUI();
+ }
 
-    const goBtn = document.getElementById('go-btn');
-    const responseSection = document.getElementById('response-section');
-    const statusBadge = document.getElementById('status-badge');
-    const timeLabel = document.getElementById('time-label');
-    const loadingSpinner = document.getElementById('loading-spinner');
-    const tabParsed = document.getElementById('tab-parsed');
+ async function sendRequest() {
+ const conf = getRequestConfig();
+ if (!conf.url) return;
 
-    goBtn.disabled = true;
-    responseSection.style.display = 'block';
-    loadingSpinner.classList.remove('hidden');
-    statusBadge.className = 'status-badge status-err';
-    statusBadge.textContent = 'PENDING';
-    timeLabel.textContent = '';
+ const goBtn = document.getElementById('go-btn');
+ const spinner = document.getElementById('loading-spinner');
+ const responseSection = document.getElementById('response-section');
+ const statusBadge = document.getElementById('status-badge');
+ const timeLabel = document.getElementById('time-label');
+ const output = document.getElementById('response-output');
+ const rssViewer = document.getElementById('rss-viewer');
 
-    responseData = { body: '', headers: '', parsedRss: '' };
-    document.getElementById('response-output').textContent = '';
-    document.getElementById('rss-viewer').innerHTML = '';
+ goBtn.disabled = true;
+ spinner.classList.remove('hidden');
+ responseSection.style.display = 'block';
 
-    let url = config.url;
-    if (config.proxyType === 'corsproxy') {
-      url = `https://corsproxy.io/?${encodeURIComponent(config.url)}`;
-    } else if (config.proxyType === 'allorigins') {
-      url = `https://api.allorigins.win/raw?url=${encodeURIComponent(config.url)}`;
-    }
+ output.textContent = '';
+ rssViewer.innerHTML = '';
 
-    const timeoutSec = parseInt(config.timeout) || 30;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutSec * 1000);
+ const startTime = performance.now();
 
-    const headers = {};
-    config.headers.forEach(h => {
-      if (h.key) headers[h.key] = h.value;
-    });
+ try {
+ let finalUrl = conf.url;
+ if (conf.proxyType === 'corsproxy') {
+ finalUrl = `https://corsproxy.io/?${encodeURIComponent(conf.url)}`;
+ } else if (conf.proxyType === 'allorigins') {
+ finalUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(conf.url)}`;
+ }
 
-    if (config.authType === 'bearer' && config.bearerToken) {
-      headers['Authorization'] = `Bearer ${config.bearerToken}`;
-    } else if (config.authType === 'basic' && config.basicUser) {
-      headers['Authorization'] = `Basic ${btoa(config.basicUser + ':' + config.basicPass)}`;
-    } else if (config.authType === 'apikey' && config.apikeyName) {
-      headers[config.apikeyName] = config.apikeyValue;
-    }
+ const headers = {};
+ conf.headers.forEach(h => {
+ headers[h.key] = h.value;
+ });
 
-    const hasContentType = Object.keys(headers).some(k => k.toLowerCase() === 'content-type');
-    if (!hasContentType && config.bodyType !== 'none') {
-      if (config.bodyType === 'json') {
-        headers['Content-Type'] = 'application/json';
-      } else if (config.bodyType === 'form') {
-        headers['Content-Type'] = 'application/x-www-form-urlencoded';
-      } else if (config.bodyType === 'text') {
-        headers['Content-Type'] = 'text/plain';
-      }
-    }
+ if (conf.authType === 'bearer' && conf.bearerToken) {
+ headers['Authorization'] = `Bearer ${conf.bearerToken}`;
+ } else if (conf.authType === 'basic' && conf.basicUser && conf.basicPass) {
+ headers['Authorization'] = `Basic ${btoa(conf.basicUser + ':' + conf.basicPass)}`;
+ } else if (conf.authType === 'apikey' && conf.apikeyName && conf.apikeyValue) {
+ headers[conf.apikeyName] = conf.apikeyValue;
+ }
 
-    const fetchOptions = {
-      method: config.method,
-      headers: headers,
-      signal: controller.signal
-    };
+ const options = {
+ method: conf.method,
+ headers: headers
+ };
 
-    if (config.method !== 'GET' && config.method !== 'HEAD' && config.bodyType !== 'none') {
-      fetchOptions.body = config.bodyContent;
-    }
+ if (conf.method !== 'GET' && conf.method !== 'HEAD' && conf.bodyType !== 'none') {
+ if (conf.bodyType === 'json') {
+ options.body = conf.bodyContent;
+ if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
+ } else if (conf.bodyType === 'form') {
+ options.body = conf.bodyContent;
+ if (!headers['Content-Type']) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+ } else if (conf.bodyType === 'text') {
+ options.body = conf.bodyContent;
+ if (!headers['Content-Type']) headers['Content-Type'] = 'text/plain';
+ }
+ }
 
-    const startTime = performance.now();
+ const controller = new AbortController();
+ const id = setTimeout(() => controller.abort(), conf.timeout * 1000);
+ options.signal = controller.signal;
 
-    try {
-      const response = await fetch(url, fetchOptions);
-      clearTimeout(timeoutId);
-      const endTime = performance.now();
-      const duration = Math.round(endTime - startTime);
+ const res = await fetch(finalUrl, options);
+ clearTimeout(id);
 
-      saveRequestToHistory(config);
+ const endTime = performance.now();
+ const elapsed = Math.round(endTime - startTime);
+ timeLabel.textContent = `${elapsed} ms`;
 
-      let headersText = `Status: ${response.status} ${response.statusText}\n`;
-      response.headers.forEach((value, key) => {
-        headersText += `${key}: ${value}\n`;
-      });
-      responseData.headers = headersText;
+ statusBadge.className = 'status-badge';
+ if (res.status >= 200 && res.status < 300) statusBadge.classList.add('status-2xx');
+ else if (res.status >= 300 && res.status < 400) statusBadge.classList.add('status-3xx');
+ else if (res.status >= 400 && res.status < 500) statusBadge.classList.add('status-4xx');
+ else statusBadge.classList.add('status-5xx');
+ statusBadge.textContent = res.status;
 
-      const bodyText = await response.text();
-      responseData.body = bodyText;
+ const text = await res.text();
+ responseData.body = text;
 
-      try {
-        const json = JSON.parse(bodyText);
-        responseData.body = JSON.stringify(json, null, 2);
-      } catch (e) {}
+ let headerText = '';
+ res.headers.forEach((v, k) => {
+ headerText += `${k}: ${v}\n`;
+ });
+ responseData.headers = headerText || '(No headers returned)';
 
-      const contentTypeHeader = response.headers.get('content-type') || '';
-      const isXml = contentTypeHeader.includes('xml') || bodyText.trim().startsWith('<');
-      if (isXml) {
-        const parsed = parseRSSContent(bodyText);
-        if (parsed) {
-          responseData.parsedRss = parsed;
-        }
-      }
+ const contentType = res.headers.get('content-type') || '';
+ const isXml = contentType.includes('xml') || conf.url.endsWith('.xml') || text.trim().startsWith('<');
+ const rssHtml = isXml ? parseRSSContent(text) : '';
+ responseData.parsedRss = rssHtml;
 
-      statusBadge.textContent = `${response.status} ${response.statusText}`;
-      statusBadge.className = 'status-badge';
-      if (response.status >= 200 && response.status < 300) {
-        statusBadge.classList.add('status-2xx');
-      } else if (response.status >= 300 && response.status < 400) {
-        statusBadge.classList.add('status-3xx');
-      } else if (response.status >= 400 && response.status < 500) {
-        statusBadge.classList.add('status-4xx');
-      } else {
-        statusBadge.classList.add('status-5xx');
-      }
+ const tabParsed = document.getElementById('tab-parsed');
+ if (rssHtml) {
+ tabParsed.classList.remove('hidden');
+ switchTab('parsed');
+ } else {
+ tabParsed.classList.add('hidden');
+ switchTab('body');
+ }
 
-      timeLabel.textContent = `${duration} ms`;
+ saveRequestToHistory(conf);
 
-      if (responseData.parsedRss) {
-        tabParsed.classList.remove('hidden');
-        switchTab('parsed');
-      } else {
-        tabParsed.classList.add('hidden');
-        switchTab('body');
-      }
+ } catch (err) {
+ const endTime = performance.now();
+ const elapsed = Math.round(endTime - startTime);
+ timeLabel.textContent = `${elapsed} ms`;
 
-    } catch (error) {
-      clearTimeout(timeoutId);
-      const endTime = performance.now();
-      const duration = Math.round(endTime - startTime);
+ statusBadge.className = 'status-badge status-err';
+ statusBadge.textContent = 'Error';
+ responseData.body = err.message || err.toString();
+ responseData.headers = '';
+ responseData.parsedRss = '';
 
-      statusBadge.textContent = 'ERROR';
-      statusBadge.className = 'status-badge status-err';
-      timeLabel.textContent = `${duration} ms`;
+ document.getElementById('tab-parsed').classList.add('hidden');
+ switchTab('body');
+ } finally {
+ goBtn.disabled = false;
+ spinner.classList.add('hidden');
+ }
+ }
 
-      responseData.body = error.name === 'AbortError'
-        ? `Request timed out after ${timeoutSec} seconds.`
-        : `Failed to fetch: ${error.message}`;
-      responseData.headers = `Error: ${error.message}`;
-
-      tabParsed.classList.add('hidden');
-      switchTab('body');
-    } finally {
-      goBtn.disabled = false;
-      loadingSpinner.classList.add('hidden');
-    }
-  }
+ // DOM Bindings & Setup
+ document.addEventListener('DOMContentLoaded', () => {
+ const bodyContent = document.getElementById('body-content');
+ if (bodyContent) {
+ bodyContent.addEventListener('input', resizeBodyContent);
+ }
+ updateAuthFields();
+ updateBodyField();
+ });
 </script>
-
 </body>
 </html>
