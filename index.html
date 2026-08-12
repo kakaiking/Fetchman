@@ -46,6 +46,44 @@
       flex: 1;
       overflow-y: auto;
       margin-bottom: 1.5rem;
+      min-height: 0;
+    }
+
+    .data-tools {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid #313244;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .data-tools-label {
+      font-size: 0.75rem;
+      color: #6c7086;
+      margin-bottom: 0.1rem;
+    }
+
+    .data-tools-row {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .data-btn {
+      flex: 1;
+      background: #181825;
+      color: #cdd6f4;
+      border: 1px solid #313244;
+      border-radius: 6px;
+      padding: 0.45rem 0.5rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .data-btn:hover {
+      border-color: #cba6f7;
+      background: #313244;
     }
 
     .sidebar-list {
@@ -432,6 +470,15 @@
         <!-- History items rendered dynamically -->
       </ul>
     </div>
+
+    <div class="data-tools">
+      <div class="data-tools-label">Backup (this browser)</div>
+      <div class="data-tools-row">
+        <button type="button" class="data-btn" onclick="exportData()">Export JSON</button>
+        <button type="button" class="data-btn" onclick="document.getElementById('import-file').click()">Import JSON</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" class="hidden" onchange="importData(event)" />
+    </div>
   </div>
 
   <!-- Workspace: Request and Response Config -->
@@ -814,6 +861,87 @@
     collections.splice(index, 1);
     localStorage.setItem('client_collections', JSON.stringify(collections));
     updateCollectionsUI();
+  }
+
+  function persistData() {
+    localStorage.setItem('client_history', JSON.stringify(history));
+    localStorage.setItem('client_collections', JSON.stringify(collections));
+  }
+
+  function exportData() {
+    const payload = {
+      app: 'Fetchman',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      history,
+      collections
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `fetchman-backup-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        const nextHistory = Array.isArray(data.history) ? data.history : null;
+        const nextCollections = Array.isArray(data.collections) ? data.collections : null;
+        if (!nextHistory && !nextCollections) {
+          alert('Invalid backup file: expected history and/or collections arrays.');
+          return;
+        }
+
+        const mode = confirm(
+          'OK = replace current history & collections with this file.\nCancel = merge (keep yours, add from file).'
+        );
+
+        if (mode) {
+          if (nextHistory) history = nextHistory;
+          if (nextCollections) collections = nextCollections;
+        } else {
+          if (nextHistory) {
+            const key = (h) => `${h.method}|${h.url}`;
+            const seen = new Set(history.map(key));
+            nextHistory.forEach((h) => {
+              if (!seen.has(key(h))) {
+                history.push(h);
+                seen.add(key(h));
+              }
+            });
+          }
+          if (nextCollections) {
+            const key = (c) => `${c.method}|${c.url}|${c.name || ''}`;
+            const seen = new Set(collections.map(key));
+            nextCollections.forEach((c) => {
+              if (!seen.has(key(c))) {
+                collections.push(c);
+                seen.add(key(c));
+              }
+            });
+          }
+        }
+
+        if (history.length > 15) history = history.slice(0, 15);
+        persistData();
+        updateHistoryUI();
+        updateCollectionsUI();
+      } catch (err) {
+        alert('Could not import: ' + err.message);
+      }
+    };
+    reader.onerror = () => alert('Could not read that file.');
+    reader.readAsText(file);
   }
 
   function updateHistoryUI() {
