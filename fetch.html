@@ -19,6 +19,44 @@
  color: #cdd6f4;
  min-height: 100vh;
  display: flex;
+ position: relative;
+ }
+
+ body::before {
+ content: '';
+ position: fixed;
+ inset: 0;
+ z-index: -2;
+ background:
+ radial-gradient(ellipse 90% 70% at 15% 25%, rgba(203, 166, 247, 0.22) 0%, transparent 55%),
+ radial-gradient(ellipse 70% 55% at 85% 15%, rgba(180, 190, 254, 0.18) 0%, transparent 50%),
+ radial-gradient(ellipse 75% 65% at 65% 90%, rgba(137, 220, 235, 0.14) 0%, transparent 55%),
+ radial-gradient(ellipse 55% 45% at 10% 80%, rgba(243, 139, 168, 0.1) 0%, transparent 50%),
+ linear-gradient(160deg, #11111b 0%, #1e1e2e 45%, #181825 100%);
+ animation: ambientShift 18s ease-in-out infinite alternate;
+ }
+
+ body::after {
+ content: '';
+ position: fixed;
+ inset: 0;
+ z-index: -1;
+ opacity: 0.035;
+ background-image: radial-gradient(circle at 1px 1px, #cdd6f4 1px, transparent 0);
+ background-size: 28px 28px;
+ pointer-events: none;
+ }
+
+ @keyframes ambientShift {
+ 0% {
+ transform: scale(1) translate(0, 0);
+ }
+ 50% {
+ transform: scale(1.04) translate(1.5%, 1%);
+ }
+ 100% {
+ transform: scale(1.02) translate(-1%, 1.5%);
+ }
  }
 
  /* Layout Structure */
